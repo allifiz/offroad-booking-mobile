@@ -29,7 +29,7 @@ Backend: `C:\Projects\offroad-booking-api`
 - API request and CORS preflight were observed in Laravel logs.
 - Customer home, session gate, package discovery, booking, and payment UI remain pending.
 
-### Driver app — authentication slice complete
+### Driver app — authentication and assignment response slices complete
 
 - Driver login and logout implemented.
 - Session restoration implemented.
@@ -38,6 +38,10 @@ Backend: `C:\Projects\offroad-booking-api`
 - Assignment count loads from `/api/v1/driver/assignments`.
 - Dashboard shows verification, availability, assignment count, and API-provided points.
 - Ownership was verified with two driver accounts; each driver only sees its own profile.
+- Assignment list supports loading, empty, error, refresh, and pagination states.
+- Assignment detail shows booking, package, customer, and vehicle context.
+- Offered assignments can be accepted or rejected with a required reason.
+- Assignment actions surface backend validation messages and refresh server state.
 
 Verified local driver account:
 
@@ -64,23 +68,24 @@ Driver login/profile isolation  : verified with two accounts
 Not yet complete:
 
 - Android APK/device runtime verification after the first Android build cache is stabilized.
-- Driver assignment list/detail and accept/reject actions.
 - Driver trip lifecycle.
 - Driver vehicle and document screens.
 - Driver points ledger and withdrawal screens.
 - Customer package, booking, and payment screens.
-- Automated Flutter unit/widget test coverage.
+- Broader automated Flutter unit/widget test coverage.
 
 ## Next implementation slice
 
-1. Driver assignment list with loading, empty, error, and pagination states.
-2. Assignment detail with booking/package/vehicle context.
-3. Accept and reject actions using existing backend endpoints.
-4. Refresh/session invalidation behavior after each action.
+1. Verify the assignment flow against a seeded local or staging API on an Android device.
+2. Add the existing assignment endpoints to the canonical backend `docs/openapi.yaml`.
+3. Implement the driver trip lifecycle after an assignment is accepted.
 
 ## Product constraints
 
 - `docs/openapi.yaml` in the backend repository is the mobile API contract.
+- The assignment routes exist in backend code and feature tests but are not yet documented in `docs/openapi.yaml`.
+- The approved Figma driver-app screens are the visual source of truth; ambiguous interactions follow the closest existing backend workflow.
+- Mobile presentation may be refined to match Figma without changing existing backend behavior or API semantics.
 - Do not hardcode driver reward values or show them as final policy.
 - Do not add mobile-specific domain logic that duplicates Laravel services.
 - Use staging for normal development; local API is currently used only for integration checks.
