@@ -1,0 +1,14 @@
+.dart_tool/
+.idea/
+.metadata
+build/
+coverage/
+*.iml
+*.jks
+*.keystore
+key.properties
+local.properties
+.env
+.env.*
+!.env.example
+
