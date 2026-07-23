@@ -51,6 +51,16 @@ class ApiClient {
     Map<String, dynamic>? data,
   }) => _request('POST', path, data: data);
 
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? data,
+  }) => _request('PATCH', path, data: data);
+
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    Map<String, dynamic>? data,
+  }) => _request('DELETE', path, data: data);
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
@@ -78,9 +88,10 @@ class ApiClient {
     if (rawErrors is Map) {
       for (final entry in rawErrors.entries) {
         final value = entry.value;
-        errors[entry.key.toString()] = value is List
-            ? value.map((item) => item.toString()).toList()
-            : [value.toString()];
+        errors[entry.key.toString()] =
+            value is List
+                ? value.map((item) => item.toString()).toList()
+                : [value.toString()];
       }
     }
 
@@ -91,8 +102,10 @@ class ApiClient {
       422 => ApiErrorKind.validation,
       429 => ApiErrorKind.rateLimited,
       final code when code != null && code >= 500 => ApiErrorKind.server,
-      null when error.type == DioExceptionType.connectionError ||
-          error.type == DioExceptionType.connectionTimeout => ApiErrorKind.network,
+      null
+          when error.type == DioExceptionType.connectionError ||
+              error.type == DioExceptionType.connectionTimeout =>
+        ApiErrorKind.network,
       _ => ApiErrorKind.unknown,
     };
 
@@ -108,7 +121,8 @@ class ApiClient {
     401 => 'Sesi Anda sudah berakhir. Silakan masuk kembali.',
     403 => 'Anda tidak memiliki akses untuk tindakan ini.',
     429 => 'Terlalu banyak percobaan. Silakan tunggu sebentar.',
-    final code when code != null && code >= 500 => 'Server sedang mengalami gangguan.',
+    final code when code != null && code >= 500 =>
+      'Server sedang mengalami gangguan.',
     _ => 'Tidak dapat terhubung ke layanan.',
   };
 }

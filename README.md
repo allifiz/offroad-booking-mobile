@@ -15,6 +15,33 @@ The Laravel API remains in `C:\Projects\offroad-booking-api`. Mobile clients mus
 
 Current implementation status is tracked in [PROGRESS.md](PROGRESS.md). The first verified mobile slice is driver authentication, session restore, role isolation, and driver profile loading.
 
+## Driver app status
+
+The driver app currently includes:
+
+- secure Sanctum session storage
+- driver dashboard and assignment list/detail
+- accept, reject, start-trip, and complete-trip flows
+- silent dashboard refresh on resume and assignment changes
+- logout from the active driver profile
+- Firebase Cloud Messaging registration for driver assignment push notifications
+- foreground push notifications and background/terminated notification handling
+
+## Driver app setup
+
+Place the Android Firebase config at:
+
+- `apps/driver_app/android/app/google-services.json`
+
+Run the driver app with:
+
+```powershell
+cd apps/driver_app
+flutter run -d <device_id> --dart-define=APP_ENV=local --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
+
+If you need a clean restart after dependency changes, stop the app first and run the same command again.
+
 ## Initial delivery order
 
 1. Environment configuration and API client
