@@ -240,6 +240,50 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
     }
   }
 
+  Future<void> _startTrip() => _confirmTripAction(
+    title: 'Mulai perjalanan?',
+    message:
+        'Pastikan customer dan kendaraan sudah siap di titik temu sebelum memulai.',
+    confirmLabel: 'Mulai',
+    action: () => ref.read(assignmentRepositoryProvider).startTrip(widget.id),
+  );
+
+  Future<void> _completeTrip() => _confirmTripAction(
+    title: 'Selesaikan perjalanan?',
+    message:
+        'Tindakan ini menandai perjalanan selesai dan tidak dapat dibatalkan.',
+    confirmLabel: 'Selesaikan',
+    action:
+        () => ref.read(assignmentRepositoryProvider).completeTrip(widget.id),
+  );
+
+  Future<void> _confirmTripAction({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required Future<DriverAssignment> Function() action,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(confirmLabel),
+              ),
+            ],
+          ),
+    );
+    if (confirmed == true) await _runAction(action);
+  }
+
   Future<void> _runAction(Future<DriverAssignment> Function() action) async {
     setState(() => _acting = true);
     try {
@@ -297,6 +341,10 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
           ),
           const SizedBox(height: 20),
           _DetailRow(label: 'Kode booking', value: item.bookingCode),
+          _DetailRow(
+            label: 'Status perjalanan',
+            value: _tripStatusLabel(item.tripStatus),
+          ),
           _DetailRow(label: 'Tanggal perjalanan', value: _date(item.tourDate)),
           _DetailRow(
             label: 'Jumlah peserta',
@@ -320,7 +368,23 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
 
   Widget? _actions() {
     final item = _assignment;
-    if (_loading || item == null || !item.canRespond) return null;
+    if (_loading || item == null) return null;
+    if (item.canStartTrip || item.canCompleteTrip) {
+      final completes = item.canCompleteTrip;
+      return SafeArea(
+        minimum: const EdgeInsets.all(16),
+        child: FilledButton.icon(
+          onPressed: _acting ? null : (completes ? _completeTrip : _startTrip),
+          icon: Icon(completes ? Icons.flag_outlined : Icons.play_arrow),
+          label: Text(
+            _acting
+                ? 'Memproses...'
+                : (completes ? 'Selesaikan perjalanan' : 'Mulai perjalanan'),
+          ),
+        ),
+      );
+    }
+    if (!item.canRespond) return null;
     return SafeArea(
       minimum: const EdgeInsets.all(16),
       child: Row(
@@ -457,4 +521,13 @@ String _statusLabel(DriverAssignmentStatus status) => switch (status) {
   DriverAssignmentStatus.rejected => 'Ditolak',
   DriverAssignmentStatus.cancelled => 'Dibatalkan',
   DriverAssignmentStatus.unknown => 'Tidak diketahui',
+};
+
+String _tripStatusLabel(DriverTripStatus status) => switch (status) {
+  DriverTripStatus.pending => 'Menunggu konfirmasi',
+  DriverTripStatus.confirmed => 'Siap dimulai',
+  DriverTripStatus.ongoing => 'Sedang berjalan',
+  DriverTripStatus.completed => 'Selesai',
+  DriverTripStatus.cancelled => 'Dibatalkan',
+  DriverTripStatus.unknown => 'Tidak diketahui',
 };

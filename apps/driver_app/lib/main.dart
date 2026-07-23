@@ -4,10 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_models/shared_models.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'assignments/assignment_pages.dart';
 import 'assignments/assignment_repository.dart';
 import 'driver_design.dart';
+import 'notifications/push_notification_service.dart';
 
 const _tokenKey = 'sanctum_access_token';
 
@@ -30,6 +34,13 @@ final authRepositoryProvider = Provider(
   (ref) => AuthRepository(
     apiClient: ref.watch(apiClientProvider),
     storage: ref.watch(storageProvider),
+  ),
+);
+
+final pushNotificationServiceProvider = Provider(
+  (_) => PushNotificationService(
+    FirebaseMessaging.instance,
+    FlutterLocalNotificationsPlugin(),
   ),
 );
 
@@ -60,7 +71,9 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
     final token = await ref.read(authRepositoryProvider).readToken();
     if (token == null || token.isEmpty) return null;
     try {
-      return await _loadDashboard();
+      final dashboard = await _loadDashboard();
+      await _registerPushToken();
+      return dashboard;
     } on ApiException catch (error) {
       if (error.kind == ApiErrorKind.unauthenticated) return null;
       rethrow;
@@ -81,7 +94,9 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
           statusCode: 403,
         );
       }
-      return _loadDashboard();
+      final dashboard = await _loadDashboard();
+      await _registerPushToken();
+      return dashboard;
     });
   }
 
@@ -90,10 +105,52 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
     state = await AsyncValue.guard(_loadDashboard);
   }
 
+  Future<void> refreshSilently() async {
+    try {
+      state = AsyncData(await _loadDashboard());
+    } catch (_) {
+      // Keep the last dashboard snapshot when a background refresh fails.
+    }
+  }
+
   Future<void> logout() async {
     state = const AsyncLoading();
+    await _unregisterPushToken();
     await ref.read(authRepositoryProvider).logout();
     state = const AsyncData(null);
+  }
+
+  Future<void> _registerPushToken() async {
+    try {
+      await ref
+          .read(pushNotificationServiceProvider)
+          .initialize(
+            onToken:
+                (token) => ref
+                    .read(apiClientProvider)
+                    .post(
+                      '/driver/device-tokens',
+                      data: {'token': token, 'platform': 'android'},
+                    ),
+          );
+    } catch (_) {
+      // Push is helpful, but login/dashboard should not fail when FCM is unavailable.
+    }
+  }
+
+  Future<void> _unregisterPushToken() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final token = await messaging.getToken();
+      if (token != null && token.isNotEmpty) {
+        await ref
+            .read(apiClientProvider)
+            .delete('/driver/device-tokens', data: {'token': token});
+      }
+      await messaging.deleteToken();
+    } catch (_) {
+      // Logout must still work even if FCM cleanup fails.
+    }
   }
 
   Future<DriverDashboard> _loadDashboard() async {
@@ -127,19 +184,55 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
   }
 }
 
-void main() => runApp(
-  ProviderScope(
-    overrides: [
-      assignmentRepositoryProvider.overrideWith(
-        (ref) => ApiAssignmentRepository(ref.watch(apiClientProvider)),
-      ),
-    ],
-    child: const DriverApp(),
-  ),
-);
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-class DriverApp extends StatelessWidget {
+  await Firebase.initializeApp();
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  runApp(
+    ProviderScope(
+      overrides: [
+        assignmentRepositoryProvider.overrideWith(
+          (ref) => ApiAssignmentRepository(ref.watch(apiClientProvider)),
+        ),
+      ],
+      child: const DriverApp(),
+    ),
+  );
+}
+
+class DriverApp extends ConsumerStatefulWidget {
   const DriverApp({super.key});
+
+  @override
+  ConsumerState<DriverApp> createState() => _DriverAppState();
+}
+
+class _DriverAppState extends ConsumerState<DriverApp> {
+  @override
+  void initState() {
+    super.initState();
+    _initializePushHandlers();
+    FirebaseMessaging.instance.getInitialMessage().then((message) {
+      if (message != null) {
+        _handleOpenMessage(message);
+      }
+    });
+  }
+
+  Future<void> _initializePushHandlers() async {
+    final pushService = ref.read(pushNotificationServiceProvider);
+    await pushService.initializeNotifications();
+    FirebaseMessaging.onMessage.listen((message) async {
+      await pushService.showForegroundNotification(message);
+      ref.read(driverSessionProvider.notifier).refreshSilently();
+    });
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleOpenMessage);
+  }
+
+  void _handleOpenMessage(RemoteMessage message) {
+    ref.read(driverSessionProvider.notifier).refreshSilently();
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(

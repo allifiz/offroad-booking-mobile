@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assignments/assignment_pages.dart';
-import 'main.dart' show DriverDashboard;
+import 'main.dart' show DriverDashboard, driverSessionProvider;
 
 class DriverDesign {
   static const ink = Color(0xFF1B1E28);
@@ -13,17 +16,61 @@ class DriverDesign {
   static const surface = Color(0xFFF7F7F9);
 }
 
-class DriverShell extends StatefulWidget {
+class DriverShell extends ConsumerStatefulWidget {
   const DriverShell({required this.dashboard, super.key});
   final DriverDashboard dashboard;
 
   @override
-  State<DriverShell> createState() => _DriverShellState();
+  ConsumerState<DriverShell> createState() => _DriverShellState();
 }
 
-class _DriverShellState extends State<DriverShell> {
+class _DriverShellState extends ConsumerState<DriverShell>
+    with WidgetsBindingObserver {
+  static const _refreshInterval = Duration(seconds: 10);
+
   int _index = 0;
   bool _available = true;
+  bool _refreshing = false;
+  Timer? _refreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshTimer = Timer.periodic(
+      _refreshInterval,
+      (_) => _refreshDashboard(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshDashboard();
+    }
+  }
+
+  Future<void> _refreshDashboard() async {
+    if (_refreshing || !mounted) return;
+    _refreshing = true;
+    try {
+      await ref.read(driverSessionProvider.notifier).refreshSilently();
+    } finally {
+      _refreshing = false;
+    }
+  }
+
+  void _changeTab(int value) {
+    setState(() => _index = value);
+    _refreshDashboard();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +79,8 @@ class _DriverShellState extends State<DriverShell> {
         dashboard: widget.dashboard,
         available: _available,
         onAvailabilityChanged: (value) => setState(() => _available = value),
-        onOpenTrips: () => setState(() => _index = 1),
+        onOpenTrips: () => _changeTab(1),
+        onRefresh: _refreshDashboard,
       ),
       const AssignmentListPage(),
       const _MessagesView(),
@@ -49,10 +97,7 @@ class _DriverShellState extends State<DriverShell> {
                 child: const Icon(Icons.search),
               )
               : null,
-      bottomNavigationBar: _BottomNav(
-        index: _index,
-        onChanged: (value) => setState(() => _index = value),
-      ),
+      bottomNavigationBar: _BottomNav(index: _index, onChanged: _changeTab),
     );
   }
 }
@@ -63,15 +108,17 @@ class _HomeView extends StatelessWidget {
     required this.available,
     required this.onAvailabilityChanged,
     required this.onOpenTrips,
+    required this.onRefresh,
   });
   final DriverDashboard dashboard;
   final bool available;
   final ValueChanged<bool> onAvailabilityChanged;
   final VoidCallback onOpenTrips;
+  final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: () async {},
+    onRefresh: onRefresh,
     child: ListView(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       children: [
@@ -300,11 +347,11 @@ class _MessagesView extends StatelessWidget {
   );
 }
 
-class _ProfileView extends StatelessWidget {
+class _ProfileView extends ConsumerWidget {
   const _ProfileView({required this.dashboard});
   final DriverDashboard dashboard;
   @override
-  Widget build(BuildContext context) => ListView(
+  Widget build(BuildContext context, WidgetRef ref) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 50, 20, 24),
     children: [
       const Text(
@@ -347,8 +394,45 @@ class _ProfileView extends StatelessWidget {
         value: '${dashboard.availablePoints} poin',
       ),
       _ProfileTile(label: 'Penarikan', value: 'Riwayat penarikan'),
+      const SizedBox(height: 20),
+      OutlinedButton.icon(
+        onPressed: () => _confirmLogout(context, ref),
+        icon: const Icon(Icons.logout),
+        label: const Text('Keluar'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error,
+          side: BorderSide(color: Theme.of(context).colorScheme.error),
+          minimumSize: const Size.fromHeight(48),
+        ),
+      ),
     ],
   );
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Keluar dari akun?'),
+            content: const Text(
+              'Anda perlu masuk kembali untuk melihat assignment dan perjalanan.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Keluar'),
+              ),
+            ],
+          ),
+    );
+    if (confirmed == true) {
+      await ref.read(driverSessionProvider.notifier).logout();
+    }
+  }
 }
 
 class _ProfileTile extends StatelessWidget {

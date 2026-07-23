@@ -1,9 +1,19 @@
 enum DriverAssignmentStatus { offered, accepted, rejected, cancelled, unknown }
 
+enum DriverTripStatus {
+  pending,
+  confirmed,
+  ongoing,
+  completed,
+  cancelled,
+  unknown,
+}
+
 class DriverAssignment {
   const DriverAssignment({
     required this.id,
     required this.status,
+    required this.tripStatus,
     required this.bookingCode,
     required this.tourDate,
     required this.participantCount,
@@ -24,12 +34,17 @@ class DriverAssignment {
     final vehicle = _map(json['vehicle']);
     final customer = _map(booking['customer']);
     final statusName = json['status']?.toString().toLowerCase();
+    final tripStatusName = booking['status']?.toString().toLowerCase();
 
     return DriverAssignment(
       id: (json['id'] as num).toInt(),
       status: DriverAssignmentStatus.values.firstWhere(
         (status) => status.name == statusName,
         orElse: () => DriverAssignmentStatus.unknown,
+      ),
+      tripStatus: DriverTripStatus.values.firstWhere(
+        (status) => status.name == tripStatusName,
+        orElse: () => DriverTripStatus.unknown,
       ),
       bookingCode: booking['booking_code']?.toString() ?? '-',
       tourDate: DateTime.tryParse(booking['tour_date']?.toString() ?? ''),
@@ -48,6 +63,7 @@ class DriverAssignment {
 
   final int id;
   final DriverAssignmentStatus status;
+  final DriverTripStatus tripStatus;
   final String bookingCode;
   final DateTime? tourDate;
   final int participantCount;
@@ -62,6 +78,12 @@ class DriverAssignment {
   final String? rejectionReason;
 
   bool get canRespond => status == DriverAssignmentStatus.offered;
+  bool get canStartTrip =>
+      status == DriverAssignmentStatus.accepted &&
+      tripStatus == DriverTripStatus.confirmed;
+  bool get canCompleteTrip =>
+      status == DriverAssignmentStatus.accepted &&
+      tripStatus == DriverTripStatus.ongoing;
 
   static Map<String, dynamic> _map(Object? value) =>
       value is Map ? Map<String, dynamic>.from(value) : const {};

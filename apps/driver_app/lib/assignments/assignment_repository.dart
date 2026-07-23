@@ -7,6 +7,8 @@ abstract interface class AssignmentRepository {
   Future<DriverAssignment> show(int id);
   Future<DriverAssignment> accept(int id);
   Future<DriverAssignment> reject(int id, String reason);
+  Future<DriverAssignment> startTrip(int id);
+  Future<DriverAssignment> completeTrip(int id);
 }
 
 class ApiAssignmentRepository implements AssignmentRepository {
@@ -41,6 +43,22 @@ class ApiAssignmentRepository implements AssignmentRepository {
     final response = await _apiClient.patch(
       '/driver/assignments/$id/reject',
       data: {'rejection_reason': reason},
+    );
+    return _assignment(response);
+  }
+
+  @override
+  Future<DriverAssignment> startTrip(int id) async {
+    final response = await _apiClient.patch(
+      '/driver/assignments/$id/start-trip',
+    );
+    return _assignment(response);
+  }
+
+  @override
+  Future<DriverAssignment> completeTrip(int id) async {
+    final response = await _apiClient.patch(
+      '/driver/assignments/$id/complete-trip',
     );
     return _assignment(response);
   }

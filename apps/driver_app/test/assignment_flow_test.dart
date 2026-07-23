@@ -9,6 +9,7 @@ void main() {
   const offered = DriverAssignment(
     id: 7,
     status: DriverAssignmentStatus.offered,
+    tripStatus: DriverTripStatus.confirmed,
     bookingCode: 'ASG-000007',
     tourDate: null,
     participantCount: 3,
@@ -31,6 +32,7 @@ void main() {
           'offered_at': '2026-07-22T08:00:00.000000Z',
           'booking': {
             'booking_code': 'ASG-000007',
+            'status': 'confirmed',
             'tour_date': '2026-08-01T00:00:00.000000Z',
             'participant_count': 3,
             'tour_package': {'name': 'Lava Tour Merapi'},
@@ -42,6 +44,7 @@ void main() {
 
     expect(page.items.single.packageName, 'Lava Tour Merapi');
     expect(page.items.single.canRespond, isTrue);
+    expect(page.items.single.tripStatus, DriverTripStatus.confirmed);
     expect(page.hasMore, isTrue);
     expect(page.total, 11);
   });
@@ -76,6 +79,54 @@ void main() {
     expect(find.text('Diterima'), findsOneWidget);
     expect(find.text('Assignment berhasil diperbarui.'), findsOneWidget);
   });
+
+  testWidgets('starts a confirmed accepted trip after confirmation', (
+    tester,
+  ) async {
+    final accepted = _copyAssignment(
+      offered,
+      status: DriverAssignmentStatus.accepted,
+      tripStatus: DriverTripStatus.confirmed,
+    );
+    final repository = _FakeAssignmentRepository(items: [accepted]);
+    await tester.pumpWidget(
+      _app(repository, const AssignmentDetailPage(id: 7)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Mulai perjalanan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mulai perjalanan?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Mulai'));
+    await tester.pumpAndSettle();
+
+    expect(repository.startedIds, [7]);
+    expect(find.text('Sedang berjalan'), findsOneWidget);
+    expect(find.text('Selesaikan perjalanan'), findsOneWidget);
+  });
+
+  testWidgets('completes an ongoing trip after confirmation', (tester) async {
+    final ongoing = _copyAssignment(
+      offered,
+      status: DriverAssignmentStatus.accepted,
+      tripStatus: DriverTripStatus.ongoing,
+    );
+    final repository = _FakeAssignmentRepository(items: [ongoing]);
+    await tester.pumpWidget(
+      _app(repository, const AssignmentDetailPage(id: 7)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Selesaikan perjalanan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Selesaikan'));
+    await tester.pumpAndSettle();
+
+    expect(repository.completedIds, [7]);
+    expect(find.text('Selesai'), findsOneWidget);
+    expect(find.text('Selesaikan perjalanan'), findsNothing);
+  });
 }
 
 Widget _app(AssignmentRepository repository, Widget home) => ProviderScope(
@@ -88,23 +139,14 @@ class _FakeAssignmentRepository implements AssignmentRepository {
 
   final List<DriverAssignment> items;
   final List<int> acceptedIds = [];
+  final List<int> startedIds = [];
+  final List<int> completedIds = [];
 
   @override
   Future<DriverAssignment> accept(int id) async {
     acceptedIds.add(id);
     final item = await show(id);
-    return DriverAssignment(
-      id: item.id,
-      status: DriverAssignmentStatus.accepted,
-      bookingCode: item.bookingCode,
-      tourDate: item.tourDate,
-      participantCount: item.participantCount,
-      packageName: item.packageName,
-      vehicleName: item.vehicleName,
-      plateNumber: item.plateNumber,
-      offeredAt: item.offeredAt,
-      customerName: item.customerName,
-    );
+    return _copyAssignment(item, status: DriverAssignmentStatus.accepted);
   }
 
   @override
@@ -120,6 +162,46 @@ class _FakeAssignmentRepository implements AssignmentRepository {
   Future<DriverAssignment> reject(int id, String reason) async => show(id);
 
   @override
+  Future<DriverAssignment> startTrip(int id) async {
+    startedIds.add(id);
+    return _copyAssignment(
+      await show(id),
+      tripStatus: DriverTripStatus.ongoing,
+    );
+  }
+
+  @override
+  Future<DriverAssignment> completeTrip(int id) async {
+    completedIds.add(id);
+    return _copyAssignment(
+      await show(id),
+      tripStatus: DriverTripStatus.completed,
+    );
+  }
+
+  @override
   Future<DriverAssignment> show(int id) async =>
       items.singleWhere((item) => item.id == id);
 }
+
+DriverAssignment _copyAssignment(
+  DriverAssignment item, {
+  DriverAssignmentStatus? status,
+  DriverTripStatus? tripStatus,
+}) => DriverAssignment(
+  id: item.id,
+  status: status ?? item.status,
+  tripStatus: tripStatus ?? item.tripStatus,
+  bookingCode: item.bookingCode,
+  tourDate: item.tourDate,
+  participantCount: item.participantCount,
+  packageName: item.packageName,
+  vehicleName: item.vehicleName,
+  plateNumber: item.plateNumber,
+  offeredAt: item.offeredAt,
+  customerName: item.customerName,
+  customerPhone: item.customerPhone,
+  meetingPoint: item.meetingPoint,
+  bookingNotes: item.bookingNotes,
+  rejectionReason: item.rejectionReason,
+);

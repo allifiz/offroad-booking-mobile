@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "218957987001",
+    "project_id": "offroad-bc692",
+    "storage_bucket": "offroad-bc692.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:218957987001:android:005fa059b4b6265862ef68",
+        "android_client_info": {
+          "package_name": "id.offroadbooking.driver_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCH6JAaxaJej3rpaCRYBLl-si0etPlmMqk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
