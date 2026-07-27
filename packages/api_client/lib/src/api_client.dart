@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'dart:typed_data';
 
 import 'api_exception.dart';
 
@@ -51,10 +52,29 @@ class ApiClient {
     Map<String, dynamic>? data,
   }) => _request('POST', path, data: data);
 
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    Map<String, dynamic> fields = const {},
+    required Map<String, ApiUpload> files,
+  }) async {
+    final formData = FormData.fromMap({
+      ...fields,
+      for (final entry in files.entries)
+        entry.key: MultipartFile.fromBytes(
+          entry.value.bytes,
+          filename: entry.value.fileName,
+        ),
+    });
+    return _request('POST', path, data: formData);
+  }
+
   Future<Map<String, dynamic>> patch(
     String path, {
     Map<String, dynamic>? data,
   }) => _request('PATCH', path, data: data);
+
+  Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? data}) =>
+      _request('PUT', path, data: data);
 
   Future<Map<String, dynamic>> delete(
     String path, {
@@ -64,7 +84,7 @@ class ApiClient {
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
-    Map<String, dynamic>? data,
+    Object? data,
   }) async {
     try {
       final response = await _dio.request<Map<String, dynamic>>(
@@ -125,4 +145,11 @@ class ApiClient {
       'Server sedang mengalami gangguan.',
     _ => 'Tidak dapat terhubung ke layanan.',
   };
+}
+
+class ApiUpload {
+  const ApiUpload({required this.bytes, required this.fileName});
+
+  final Uint8List bytes;
+  final String fileName;
 }

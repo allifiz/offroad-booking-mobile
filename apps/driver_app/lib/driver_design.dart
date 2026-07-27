@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assignments/assignment_pages.dart';
 import 'main.dart' show DriverDashboard, driverSessionProvider;
+import 'wallet/wallet_pages.dart';
+import 'vehicles/vehicle_pages.dart';
 
 class DriverDesign {
   static const ink = Color(0xFF1B1E28);
@@ -29,18 +32,30 @@ class _DriverShellState extends ConsumerState<DriverShell>
   static const _refreshInterval = Duration(seconds: 10);
 
   int _index = 0;
-  bool _available = true;
+  late bool _available;
+  bool _updatingAvailability = false;
   bool _refreshing = false;
   Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    _available = widget.dashboard.availabilityStatus == 'available';
     WidgetsBinding.instance.addObserver(this);
     _refreshTimer = Timer.periodic(
       _refreshInterval,
       (_) => _refreshDashboard(),
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant DriverShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_updatingAvailability &&
+        oldWidget.dashboard.availabilityStatus !=
+            widget.dashboard.availabilityStatus) {
+      _available = widget.dashboard.availabilityStatus == 'available';
+    }
   }
 
   @override
@@ -72,13 +87,36 @@ class _DriverShellState extends ConsumerState<DriverShell>
     _refreshDashboard();
   }
 
+  Future<void> _updateAvailability(bool value) async {
+    if (_updatingAvailability) return;
+    final previous = _available;
+    setState(() {
+      _available = value;
+      _updatingAvailability = true;
+    });
+    try {
+      await ref.read(driverSessionProvider.notifier).updateAvailability(value);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _available = previous);
+      final message =
+          error is ApiException ? error.message : 'Gagal mengubah status.';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _updatingAvailability = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
       _HomeView(
         dashboard: widget.dashboard,
         available: _available,
-        onAvailabilityChanged: (value) => setState(() => _available = value),
+        updatingAvailability: _updatingAvailability,
+        onAvailabilityChanged: _updateAvailability,
         onOpenTrips: () => _changeTab(1),
         onRefresh: _refreshDashboard,
       ),
@@ -106,12 +144,14 @@ class _HomeView extends StatelessWidget {
   const _HomeView({
     required this.dashboard,
     required this.available,
+    required this.updatingAvailability,
     required this.onAvailabilityChanged,
     required this.onOpenTrips,
     required this.onRefresh,
   });
   final DriverDashboard dashboard;
   final bool available;
+  final bool updatingAvailability;
   final ValueChanged<bool> onAvailabilityChanged;
   final VoidCallback onOpenTrips;
   final Future<void> Function() onRefresh;
@@ -189,7 +229,7 @@ class _HomeView extends StatelessWidget {
               ),
               Switch(
                 value: available,
-                onChanged: onAvailabilityChanged,
+                onChanged: updatingAvailability ? null : onAvailabilityChanged,
                 activeColor: DriverDesign.mint,
                 activeTrackColor: DriverDesign.mint.withValues(alpha: .45),
               ),
@@ -390,10 +430,31 @@ class _ProfileView extends ConsumerWidget {
         value: dashboard.verificationStatus,
       ),
       _ProfileTile(
-        label: 'Poin tersedia',
-        value: '${dashboard.availablePoints} poin',
+        label: 'Data pribadi',
+        value: 'Nama, telepon, alamat, dan tanggal lahir',
+        onTap:
+            () => Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => DriverProfileEditPage(dashboard: dashboard),
+              ),
+            ),
       ),
-      _ProfileTile(label: 'Penarikan', value: 'Riwayat penarikan'),
+      _ProfileTile(
+        label: 'Poin & penarikan',
+        value: '${dashboard.availablePoints} poin tersedia',
+        onTap:
+            () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const DriverWalletPage()),
+            ),
+      ),
+      _ProfileTile(
+        label: 'Kendaraan & dokumen',
+        value: 'Kelola data dan status verifikasi',
+        onTap:
+            () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const VehicleListPage()),
+            ),
+      ),
       const SizedBox(height: 20),
       OutlinedButton.icon(
         onPressed: () => _confirmLogout(context, ref),
@@ -435,14 +496,151 @@ class _ProfileView extends ConsumerWidget {
   }
 }
 
+class DriverProfileEditPage extends ConsumerStatefulWidget {
+  const DriverProfileEditPage({required this.dashboard, super.key});
+
+  final DriverDashboard dashboard;
+
+  @override
+  ConsumerState<DriverProfileEditPage> createState() =>
+      _DriverProfileEditPageState();
+}
+
+class _DriverProfileEditPageState extends ConsumerState<DriverProfileEditPage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _name;
+  late final TextEditingController _phone;
+  late final TextEditingController _address;
+  DateTime? _dateOfBirth;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _name = TextEditingController(text: widget.dashboard.user.name);
+    _phone = TextEditingController(text: widget.dashboard.user.phone);
+    _address = TextEditingController(text: widget.dashboard.address);
+    _dateOfBirth = DateTime.tryParse(widget.dashboard.dateOfBirth ?? '');
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _address.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Edit profil')),
+    body: Form(
+      key: _formKey,
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          TextFormField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Nama lengkap'),
+            validator:
+                (value) =>
+                    value == null || value.trim().isEmpty
+                        ? 'Nama wajib diisi.'
+                        : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'Nomor telepon'),
+            validator:
+                (value) =>
+                    value == null || value.trim().isEmpty
+                        ? 'Nomor telepon wajib diisi.'
+                        : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _address,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(labelText: 'Alamat'),
+          ),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Tanggal lahir'),
+            subtitle: Text(
+              _dateOfBirth == null
+                  ? 'Belum diisi'
+                  : _dateOfBirth!.toIso8601String().split('T').first,
+            ),
+            trailing: const Icon(Icons.calendar_month_outlined),
+            onTap: _pickDate,
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: _saving ? null : _save,
+            child:
+                _saving
+                    ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                    : const Text('Simpan profil'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _dateOfBirth ?? DateTime(now.year - 25),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(now.year, now.month, now.day - 1),
+    );
+    if (selected != null && mounted) setState(() => _dateOfBirth = selected);
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(driverSessionProvider.notifier)
+          .updateProfile(
+            name: _name.text.trim(),
+            phone: _phone.text.trim(),
+            address: _address.text.trim().isEmpty ? null : _address.text.trim(),
+            dateOfBirth: _dateOfBirth?.toIso8601String().split('T').first,
+          );
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      final message =
+          error is ApiException ? error.message : 'Gagal memperbarui profil.';
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+}
+
 class _ProfileTile extends StatelessWidget {
-  const _ProfileTile({required this.label, required this.value});
+  const _ProfileTile({required this.label, required this.value, this.onTap});
   final String label;
   final String value;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Card(
     color: Colors.white,
     child: ListTile(
+      onTap: onTap,
       title: Text(label),
       subtitle: Text(value),
       trailing: const Icon(Icons.chevron_right),

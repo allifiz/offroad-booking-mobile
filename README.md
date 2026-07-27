@@ -26,6 +26,13 @@ The driver app currently includes:
 - logout from the active driver profile
 - Firebase Cloud Messaging registration for driver assignment push notifications
 - foreground push notifications and background/terminated notification handling
+- API-backed point summary and ledger
+- withdrawal request and history screens with server-owned conversion and policy
+- Edge-compatible web development mode; Android-only FCM is skipped on web
+- driver vehicle CRUD, photo/document upload, verification status, and re-upload
+- vehicle document number and optional expiry metadata
+
+Manual verification steps are maintained in [TESTING.md](TESTING.md).
 
 ## Driver app setup
 

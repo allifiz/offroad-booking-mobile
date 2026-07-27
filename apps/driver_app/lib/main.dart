@@ -6,12 +6,19 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_models/shared_models.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'assignments/assignment_pages.dart';
 import 'assignments/assignment_repository.dart';
 import 'driver_design.dart';
 import 'notifications/push_notification_service.dart';
+import 'registration/driver_registration_page.dart';
+import 'registration/driver_registration_repository.dart';
+import 'wallet/wallet_pages.dart';
+import 'wallet/wallet_repository.dart';
+import 'vehicles/vehicle_pages.dart';
+import 'vehicles/vehicle_repository.dart';
 
 const _tokenKey = 'sanctum_access_token';
 
@@ -56,6 +63,8 @@ class DriverDashboard {
     required this.availabilityStatus,
     required this.availablePoints,
     required this.assignmentCount,
+    this.address,
+    this.dateOfBirth,
   });
 
   final User user;
@@ -63,6 +72,8 @@ class DriverDashboard {
   final String availabilityStatus;
   final int availablePoints;
   final int assignmentCount;
+  final String? address;
+  final String? dateOfBirth;
 }
 
 class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
@@ -113,6 +124,36 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
     }
   }
 
+  Future<void> updateAvailability(bool available) async {
+    await ref
+        .read(apiClientProvider)
+        .patch(
+          '/driver/availability',
+          data: {'status': available ? 'available' : 'unavailable'},
+        );
+    state = AsyncData(await _loadDashboard());
+  }
+
+  Future<void> updateProfile({
+    required String name,
+    required String phone,
+    String? address,
+    String? dateOfBirth,
+  }) async {
+    await ref
+        .read(apiClientProvider)
+        .patch(
+          '/driver/profile',
+          data: {
+            'name': name,
+            'phone': phone,
+            'address': address,
+            'date_of_birth': dateOfBirth,
+          },
+        );
+    state = AsyncData(await _loadDashboard());
+  }
+
   Future<void> logout() async {
     state = const AsyncLoading();
     await _unregisterPushToken();
@@ -121,6 +162,7 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
   }
 
   Future<void> _registerPushToken() async {
+    if (kIsWeb) return;
     try {
       await ref
           .read(pushNotificationServiceProvider)
@@ -139,6 +181,7 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
   }
 
   Future<void> _unregisterPushToken() async {
+    if (kIsWeb) return;
     try {
       final messaging = FirebaseMessaging.instance;
       final token = await messaging.getToken();
@@ -180,6 +223,8 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
       availabilityStatus: profile['status']?.toString() ?? 'unknown',
       availablePoints: (profile['available_points'] as num?)?.toInt() ?? 0,
       assignmentCount: (paginator['total'] as num?)?.toInt() ?? 0,
+      address: profile['address']?.toString(),
+      dateOfBirth: profile['date_of_birth']?.toString(),
     );
   }
 }
@@ -187,13 +232,25 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp();
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  if (!kIsWeb) {
+    await Firebase.initializeApp();
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  }
   runApp(
     ProviderScope(
       overrides: [
         assignmentRepositoryProvider.overrideWith(
           (ref) => ApiAssignmentRepository(ref.watch(apiClientProvider)),
+        ),
+        walletRepositoryProvider.overrideWith(
+          (ref) => ApiWalletRepository(ref.watch(apiClientProvider)),
+        ),
+        vehicleRepositoryProvider.overrideWith(
+          (ref) => ApiVehicleRepository(ref.watch(apiClientProvider)),
+        ),
+        driverRegistrationRepositoryProvider.overrideWith(
+          (ref) =>
+              ApiDriverRegistrationRepository(ref.watch(apiClientProvider)),
         ),
       ],
       child: const DriverApp(),
@@ -212,12 +269,14 @@ class _DriverAppState extends ConsumerState<DriverApp> {
   @override
   void initState() {
     super.initState();
-    _initializePushHandlers();
-    FirebaseMessaging.instance.getInitialMessage().then((message) {
-      if (message != null) {
-        _handleOpenMessage(message);
-      }
-    });
+    if (!kIsWeb) {
+      _initializePushHandlers();
+      FirebaseMessaging.instance.getInitialMessage().then((message) {
+        if (message != null) {
+          _handleOpenMessage(message);
+        }
+      });
+    }
   }
 
   Future<void> _initializePushHandlers() async {
@@ -323,6 +382,15 @@ class _DriverLoginPageState extends ConsumerState<DriverLoginPage> {
               FilledButton(
                 onPressed: _login,
                 child: const Text('Masuk sebagai driver'),
+              ),
+              TextButton(
+                onPressed:
+                    () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const DriverRegistrationPage(),
+                      ),
+                    ),
+                child: const Text('Daftar sebagai driver'),
               ),
             ],
           ),
