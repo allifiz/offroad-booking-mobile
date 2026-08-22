@@ -555,6 +555,8 @@ class _DriverRegistrationPageState
   String _apiDate(DateTime value) => value.toIso8601String().split('T').first;
 
   Future<void> _submit() async {
+    if (_saving) return;
+
     if (!_formKey.currentState!.validate() ||
         _profilePhoto == null ||
         _driverDocs.any((file) => file == null) ||

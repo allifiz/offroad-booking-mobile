@@ -404,7 +404,8 @@ class _TravelGroupDetailPageState extends ConsumerState<TravelGroupDetailPage> {
               const SizedBox(height: 10),
               _FleetTile(
                 name: group.leaderName ?? 'Kamu',
-                detail: 'Driver pengaju • otomatis mengisi 1 armada',
+                detail:
+                    '${group.leaderVehicleName ?? 'Kendaraan belum ditetapkan'} • ${group.leaderPlateNumber ?? '-'}',
                 status: 'leader',
               ),
               ...group.additionalAssignments.map(
@@ -412,6 +413,41 @@ class _TravelGroupDetailPageState extends ConsumerState<TravelGroupDetailPage> {
                   name: item.driverName,
                   detail: '${item.vehicleName} • ${item.plateNumber}',
                   status: item.status,
+                ),
+              ),
+              const SizedBox(height: 18),
+              DriverSurface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Reward organizer',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _RewardRow(
+                      label: 'Diajukan',
+                      value: _rupiah(group.leaderRewardRequestedRupiah),
+                    ),
+                    _RewardRow(
+                      label: 'Disetujui admin',
+                      value:
+                          group.leaderRewardApprovedRupiah == null
+                              ? 'Menunggu keputusan'
+                              : _rupiah(group.leaderRewardApprovedRupiah!),
+                    ),
+                    if (group.leaderRewardTotalPoints != null)
+                      _RewardRow(
+                        label:
+                            group.rewardStatus == 'quoted'
+                                ? 'Total poin dikunci'
+                                : 'Estimasi total poin',
+                        value: '${group.leaderRewardTotalPoints} poin',
+                      ),
+                  ],
                 ),
               ),
               if (group.additionalAssignments.isEmpty &&
@@ -591,22 +627,27 @@ class _TravelGroupCreatePageState extends ConsumerState<TravelGroupCreatePage> {
   final _key = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _vehicles = TextEditingController(text: '1');
+  final _leaderReward = TextEditingController(text: '0');
   final _limit = TextEditingController();
   final _notes = TextEditingController();
   late Future<List<ProposalPackage>> _packages;
+  late Future<List<ProposalVehicle>> _leaderVehicles;
   ProposalPackage? _package;
+  ProposalVehicle? _leaderVehicle;
   DateTime? _date;
   bool _saving = false;
   @override
   void initState() {
     super.initState();
     _packages = ref.read(travelGroupRepositoryProvider).packages();
+    _leaderVehicles = ref.read(travelGroupRepositoryProvider).vehicles();
   }
 
   @override
   void dispose() {
     _name.dispose();
     _vehicles.dispose();
+    _leaderReward.dispose();
     _limit.dispose();
     _notes.dispose();
     super.dispose();
@@ -676,6 +717,34 @@ class _TravelGroupCreatePageState extends ConsumerState<TravelGroupCreatePage> {
                 ),
           ),
           const SizedBox(height: 14),
+          FutureBuilder<List<ProposalVehicle>>(
+            future: _leaderVehicles,
+            builder:
+                (_, snapshot) => DropdownButtonFormField<ProposalVehicle>(
+                  value: _leaderVehicle,
+                  decoration: const InputDecoration(
+                    labelText: 'Kendaraan yang kamu bawa',
+                    helperText:
+                        'Hanya kendaraan approved dan available yang ditampilkan.',
+                  ),
+                  items:
+                      (snapshot.data ?? const [])
+                          .map(
+                            (vehicle) => DropdownMenuItem(
+                              value: vehicle,
+                              child: Text(
+                                '${vehicle.name} • ${vehicle.plateNumber}',
+                              ),
+                            ),
+                          )
+                          .toList(),
+                  onChanged: (value) => setState(() => _leaderVehicle = value),
+                  validator:
+                      (value) =>
+                          value == null ? 'Pilih kendaraan leader.' : null,
+                ),
+          ),
+          const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: _pickDate,
             icon: const Icon(Icons.calendar_month),
@@ -685,9 +754,30 @@ class _TravelGroupCreatePageState extends ConsumerState<TravelGroupCreatePage> {
           ),
           const SizedBox(height: 14),
           TextFormField(
+            controller: _leaderReward,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Reward organizer yang diajukan (rupiah)',
+              helperText:
+                  'Kelipatan Rp1.000. Admin akan meninjau dan dapat menyesuaikannya.',
+            ),
+            validator: (v) {
+              final amount = int.tryParse(v ?? '');
+              if (amount == null || amount < 0 || amount % 1000 != 0) {
+                return 'Gunakan nominal kelipatan Rp1.000.';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
             controller: _vehicles,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Kebutuhan kendaraan'),
+            decoration: const InputDecoration(
+              labelText: 'Perkiraan kebutuhan kendaraan',
+              helperText:
+                  'Jumlah final mengikuti peserta saat customer memilih referral ini.',
+            ),
             validator: (v) {
               final n = int.tryParse(v ?? '');
               return n == null || n < 1 || n > 50
@@ -755,6 +845,8 @@ class _TravelGroupCreatePageState extends ConsumerState<TravelGroupCreatePage> {
             packageId: _package!.id,
             date: _date!,
             vehicleCount: int.parse(_vehicles.text),
+            leaderVehicleId: _leaderVehicle!.id,
+            leaderRewardRupiah: int.parse(_leaderReward.text),
             memberLimit: int.tryParse(_limit.text),
             notes: _notes.text.trim(),
           );
@@ -825,6 +917,34 @@ class _Message extends StatelessWidget {
     actionLabel: 'Coba lagi',
     onAction: onRetry,
   );
+}
+
+class _RewardRow extends StatelessWidget {
+  const _RewardRow({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: const TextStyle(color: DriverDesign.muted)),
+        ),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w900)),
+      ],
+    ),
+  );
+}
+
+String _rupiah(int value) {
+  final digits = value.toString();
+  final parts = <String>[];
+  for (var end = digits.length; end > 0; end -= 3) {
+    parts.insert(0, digits.substring((end - 3).clamp(0, end), end));
+  }
+  return 'Rp${parts.join('.')}';
 }
 
 String _formatDate(DateTime? value) =>

@@ -18,6 +18,12 @@ void main() {
     plateNumber: 'AB 1234 CD',
     offeredAt: null,
     customerName: 'Budi',
+    reward: AssignmentReward(
+      status: 'estimated',
+      operationalPoints: 308,
+      totalPoints: 308,
+      rupiahPerPoint: 1000,
+    ),
   );
 
   test('parses Laravel pagination and nested assignment data', () {
@@ -45,6 +51,7 @@ void main() {
     expect(page.items.single.packageName, 'Lava Tour Merapi');
     expect(page.items.single.canRespond, isTrue);
     expect(page.items.single.tripStatus, DriverTripStatus.confirmed);
+    expect(page.items.single.hasTravelGroup, isFalse);
     expect(page.hasMore, isTrue);
     expect(page.total, 11);
   });
@@ -72,6 +79,9 @@ void main() {
       _app(repository, const AssignmentDetailPage(id: 7)),
     );
     await tester.pumpAndSettle();
+
+    expect(find.text('308 poin'), findsOneWidget);
+    expect(find.text('Estimasi poin'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Terima'));
     await tester.pumpAndSettle();
@@ -131,6 +141,28 @@ void main() {
     expect(repository.completedIds, [7]);
     expect(find.text('Selesai'), findsOneWidget);
     expect(find.text('Selesaikan perjalanan'), findsNothing);
+  });
+
+  testWidgets('travel group trip can only be completed by admin', (
+    tester,
+  ) async {
+    final ongoing = _copyAssignment(
+      offered,
+      status: DriverAssignmentStatus.accepted,
+      tripStatus: DriverTripStatus.ongoing,
+      hasTravelGroup: true,
+    );
+    final repository = _FakeAssignmentRepository(items: [ongoing]);
+    await tester.pumpWidget(
+      _app(repository, const AssignmentDetailPage(id: 7)),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Penyelesaian oleh Admin'), findsOneWidget);
+    expect(find.text('Selesaikan perjalanan'), findsNothing);
+    expect(repository.completedIds, isEmpty);
   });
 }
 
@@ -200,6 +232,7 @@ DriverAssignment _copyAssignment(
   DriverAssignment item, {
   DriverAssignmentStatus? status,
   DriverTripStatus? tripStatus,
+  bool? hasTravelGroup,
 }) => DriverAssignment(
   id: item.id,
   status: status ?? item.status,
@@ -211,9 +244,11 @@ DriverAssignment _copyAssignment(
   vehicleName: item.vehicleName,
   plateNumber: item.plateNumber,
   offeredAt: item.offeredAt,
+  hasTravelGroup: hasTravelGroup ?? item.hasTravelGroup,
   customerName: item.customerName,
   customerPhone: item.customerPhone,
   meetingPoint: item.meetingPoint,
   bookingNotes: item.bookingNotes,
   rejectionReason: item.rejectionReason,
+  reward: item.reward,
 );

@@ -125,6 +125,59 @@ Do not use production data for normal development tests.
    database and confirm `document_number` and `expires_at` are not `NULL`.
 6. Attempt another registration using an existing document number and verify a
    clear validation error is returned without creating partial records/files.
+7. Correct and retry an invalid form repeatedly; every request should continue
+   reaching validation without returning HTTP 429.
+8. While a registration upload is in progress, tap **Kirim registrasi** rapidly
+   and confirm only one request and one pending driver record are created.
+
+## Reward quote checklist
+
+1. Create a Travel Group proposal and enter an organizer reward in rupiah. A
+   value that is not a multiple of Rp1,000 must be rejected locally and by API.
+2. As customer, select the pending/open referral while creating the booking;
+   then approve or adjust its organizer reward in Admin and fulfill the
+   remaining driver slots after payment.
+3. Open an offered assignment as a non-leader driver and verify **Reward
+   perjalanan** appears before **Terima**, sourced from `data.reward`.
+4. Accept the assignment and verify its reward label changes from estimated to
+   locked without crediting the point balance yet.
+5. As leader, open Travel Group detail and verify requested rupiah, approved
+   rupiah, and total estimated/locked leader points are visible.
+6. Complete the trip and verify the leader receives organizer plus operational
+   points, other drivers receive equal operational points, and any division
+   remainder exists only in the backend application component.
+7. Refresh wallet/ledger and confirm each eligible driver is credited once.
+8. Create a direct booking with three participants and verify Admin can offer
+   three driver/vehicle pairs. The quote must report a 20% application fee and
+   equal whole-point shares across all three drivers.
+9. Create the same booking through a customer-selected Travel Group referral
+   and verify the quote uses 10%, includes the leader as one slot, and uses the
+   participant count rather than the proposal's initial fleet estimate.
+
+## Travel Group completion checklist
+
+1. Open an accepted, confirmed Travel Group assignment and start the trip from
+   the driver app; it should change to **Sedang berjalan**.
+2. Confirm the detail shows **Penyelesaian oleh Admin** and does not show the
+   **Selesaikan perjalanan** button for either leader or another driver.
+3. Call the driver's `complete-trip` endpoint manually and verify HTTP 422 with
+   `Perjalanan Travel Group hanya dapat diselesaikan oleh Admin.`
+4. Complete the linked booking from Admin, refresh every driver assignment and
+   wallet, then verify the shared trip is completed and reward entries are
+   credited once.
+5. Repeat with an ongoing booking that has no Travel Group. An accepted driver
+   must still see and successfully use **Selesaikan perjalanan**.
+
+## Travel Group leader vehicle checklist
+
+1. Create a proposal in the driver app and verify the vehicle picker lists only
+   the driver's approved and available vehicles.
+2. Submit without a vehicle, with another driver's vehicle, or with a pending/
+   unavailable vehicle and verify the API rejects it.
+3. Link the pending proposal from Customer Web and verify Admin shows the leader
+   and selected vehicle as one accepted fleet slot without a separate offer.
+4. Reject or cancel the pending proposal after linkage and verify the booking is
+   detached and its active leader assignment is cancelled.
 
 ## Verification and document-opening checklist
 

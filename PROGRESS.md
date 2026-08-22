@@ -278,26 +278,17 @@ Pending reward-policy requirement:
   additively before treating the mobile integration contract as complete.
 - Use staging for normal development; local API is currently used only for integration checks.
 
-## Agent handoff — 2026-07-28
+## Historical agent handoff — 2026-07-28 (superseded)
 
 Completed mobile scope: driver onboarding/profile/availability, vehicles and
 documents/photos, assignment and trip lifecycle, points, withdrawals, shared
 API/auth foundation, Edge testing documentation, and targeted vehicle/wallet
 tests.
 
-Audited gap: no Travel Group feature exists in the driver app. Existing backend
-Travel Group endpoints are admin-only at `/api/v1/admin/travel-groups`; driver
-APIs cover profile, availability, vehicles, documents, assignments, points,
-withdrawals, and device tokens.
-
-Next sequence:
-
-1. Add backend driver proposal contract, authorization, OpenAPI, notifications,
-   and feature tests.
-2. Add mobile Travel Group models/repository, menu entry, create proposal,
-   detail/status, and assignment-progress screens.
-3. Verify with `flutter analyze`, `flutter test`, and `flutter run -d edge`
-   against local/staging API.
+The Travel Group gap recorded here was completed in later sections: driver API,
+proposal screens, detail/progress, Customer referral linkage, leader vehicle,
+Admin review, OpenAPI, tests, and Edge acceptance are implemented. This block
+is retained only as historical context.
 
 Do not hardcode reward/finance policy while product decisions are pending.
 
@@ -413,7 +404,7 @@ Manual Edge acceptance checklist:
 6. Verify wallet ledger, withdrawal estimate, account destination, submission,
    and status history using backend-configured finance values.
 
-## End-to-end driver flow audit — 2026-08-15
+## Historical end-to-end driver flow audit — 2026-08-15 (superseded)
 
 Automated baseline remains green: all 16 driver tests pass and `flutter analyze`
 reports no issues. Every documented driver route has a mobile integration except
@@ -462,15 +453,9 @@ Priority findings:
     use the backend conversion rate, but gross/admin-fee/net policy and minimum
     withdrawal presentation must wait for the pending product decision.
 
-Recommended implementation order:
-
-1. Complete Travel Group detail and real fleet progress.
-2. Correct active/history assignment counts, filters, and tab freshness.
-3. Fix registration document metadata and convert registration into a validated
-   step flow with date pickers.
-4. Make verification/availability states explicit, add document preview, and
-   remove release-visible seed credentials.
-5. Update OpenAPI and add widget/integration tests for each corrected transition.
+All ten findings and the former implementation sequence were resolved in the
+later dated sections. This audit is retained to explain why those changes were
+made and is not an active TODO list.
 
 ## Driver Travel Group operational detail — implemented 2026-08-15
 
@@ -560,8 +545,8 @@ from non-local builds.
 - Verification passed: backend document-registration coverage, all 19 driver
   tests, and clean driver `flutter analyze`.
 
-Next: manual Edge acceptance of rejected/suspended accounts and JPG/PDF opening,
-then review remaining driver UX gaps before declaring the driver MVP complete.
+Superseded: the rejected/suspended, responsive, and document-opening acceptance
+was completed in the following dated sections; Driver MVP is closed.
 
 ## Driver browser acceptance and availability invariant — 2026-08-22
 
@@ -582,8 +567,8 @@ then review remaining driver UX gaps before declaring the driver MVP complete.
   **Menunggu verifikasi**, an unchecked disabled switch, and the correct
   availability explanation.
 
-Next: create/identify rejected and suspended acceptance fixtures for their exact
-copy, then perform one final small-screen responsive pass and close Driver MVP.
+Superseded: rejected/suspended fixtures and the final responsive pass were
+completed in the following section.
 
 ## Driver rejected/suspended responsive acceptance — 2026-08-22
 
@@ -606,10 +591,71 @@ copy, then perform one final small-screen responsive pass and close Driver MVP.
 **Driver MVP status:** the audited onboarding, verification, availability,
 vehicle/document, assignment lifecycle, Travel Group, point balance, and
 withdrawal surfaces are integrated with the backend and have automated coverage.
-Finance policy remains intentionally provisional and notifications remain
-explicitly deferred. No known blocking Driver MVP flow remains.
+Reward policy `booking-v2` is approved and integrated. Later payout/tax policy
+and notifications are explicitly deferred post-MVP scopes, not active TODOs.
+No known blocking Driver MVP flow remains. Customer bank-transfer instructions
+and Admin-managed payment destination were completed in the subsequent work.
 
-Next recommended product focus: return to the customer web booking/payment UX,
-starting with authenticated navigation state and clear Admin bank-transfer
-instructions on booking detail/history. Keep Android/Edge device smoke testing
-as release validation rather than expanding Driver MVP scope.
+## Driver registration limiter removed — completed 2026-08-23
+
+- Android registration surfaced HTTP 429 (`Too Many Attempts`) after normal form
+  retries. The supplied IME, file-picker, and buffer logs are normal Android
+  lifecycle output and are not the failure source.
+- Trace confirmed the app sends one multipart request and disables submission
+  while it is in flight. The backend instead allowed only three combined driver
+  or customer registration attempts per IP per hour, including validation
+  failures.
+- Per product direction, driver and customer registration endpoints are no
+  longer rate-limited. Backend validation and unique identity/document rules
+  remain active, and the app still ignores a duplicate submit while a request
+  is already running.
+- Verification passed: repeated unthrottled registration coverage and the full
+  backend suite (`132 tests`, `836 assertions`).
+
+## Driver reward quote policy — implemented 2026-08-23
+
+- Approved calculation order: paid booking total minus application fee minus
+  approved Travel Group leader organizer reward, then divide the operational
+  pool equally across required driver slots including the leader.
+- The leader receives both the approved organizer reward and one normal trip
+  share. Points remain unearned until booking completion; accepting an offer
+  locks the backend snapshot.
+- Implemented integer-only points, stable division by required vehicle count,
+  and backend-persisted snapshots. The owner selected application ownership of
+  division remainder: driver shares stay equal whole points, while the leftover
+  is shown separately from the percentage fee as `division_remainder_points`.
+  Driver proposal now sends the requested rupiah reward, Travel Group detail
+  shows requested/approved/total leader reward, and assignment detail shows the
+  backend estimate or locked points before acceptance. Verification: clean
+  analyze and all 19 driver tests.
+
+## Travel Group completion ownership — implemented 2026-08-23
+
+- Assignment parsing now identifies bookings linked to a Travel Group from
+  `booking.travel_group_id`.
+- Accepted drivers may start the trip, but an ongoing Travel Group assignment
+  no longer exposes **Selesaikan perjalanan**. An informational card explains
+  that Admin closes the shared multi-vehicle trip after the fleet finishes.
+- The Laravel API independently rejects direct driver completion attempts, so
+  this rule does not rely on UI hiding alone. Non-Travel Group assignments keep
+  their existing driver completion action.
+- Verification passed: clean `flutter analyze` and all 20 driver tests; backend
+  coverage passed at `137 tests / 875 assertions`.
+
+## Booking-v2 referral and fleet revision — 2026-08-23
+
+- Backend reward quotes now use participant count as the required fleet size:
+  one booking participant equals one driver/vehicle slot, including on direct
+  bookings without a Travel Group.
+- Direct bookings use a 20% application fee. Customer-selected Travel Group
+  referrals use 10%, then deduct the approved organizer reward before equal
+  operational division. Flutter continues rendering backend quotes and does not
+  embed either percentage.
+- Customer Web owns the referral link during booking and may select an unused
+  pending/open driver proposal for the same package and date. Driver Travel
+  Group detail receives the linked booking through its existing API relation.
+- Driver proposal creation now requires the leader to select one of their own
+  approved and available vehicles. The chosen vehicle is shown on proposal
+  detail and becomes the leader's accepted assignment when a customer links the
+  referral, preventing a misleading implicit first fleet slot.
+- Verification: root `flutter analyze` clean and driver app `20/20` tests.

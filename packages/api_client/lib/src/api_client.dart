@@ -102,7 +102,10 @@ class ApiClient {
     final status = error.response?.statusCode;
     final body = error.response?.data;
     final json = body is Map ? Map<String, dynamic>.from(body) : null;
-    final message = json?['message']?.toString() ?? _fallbackMessage(status);
+    final message =
+        status == 429
+            ? _fallbackMessage(status)
+            : json?['message']?.toString() ?? _fallbackMessage(status);
     final errors = <String, List<String>>{};
     final rawErrors = json?['errors'];
     if (rawErrors is Map) {
@@ -140,7 +143,8 @@ class ApiClient {
   String _fallbackMessage(int? status) => switch (status) {
     401 => 'Sesi Anda sudah berakhir. Silakan masuk kembali.',
     403 => 'Anda tidak memiliki akses untuk tindakan ini.',
-    429 => 'Terlalu banyak percobaan. Silakan tunggu sebentar.',
+    429 =>
+      'Terlalu banyak percobaan. Tunggu sekitar satu menit, lalu kirim kembali.',
     final code when code != null && code >= 500 =>
       'Server sedang mengalami gangguan.',
     _ => 'Tidak dapat terhubung ke layanan.',

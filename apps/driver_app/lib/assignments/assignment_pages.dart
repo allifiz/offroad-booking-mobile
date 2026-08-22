@@ -487,6 +487,62 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
             ],
           ),
           const SizedBox(height: 14),
+          if (item.reward != null) ...[
+            _DetailSection(
+              title: 'Reward perjalanan',
+              icon: Icons.stars_rounded,
+              children: [
+                _DetailRow(
+                  label:
+                      item.reward!.isLocked ? 'Poin dikunci' : 'Estimasi poin',
+                  value: '${item.reward!.totalPoints} poin',
+                ),
+                _DetailRow(
+                  label: 'Diberikan ketika',
+                  value: 'Perjalanan selesai',
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+          if (item.hasTravelGroup &&
+              item.tripStatus == DriverTripStatus.ongoing) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF3FF),
+                border: Border.all(color: const Color(0xFFBFDBFE)),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.admin_panel_settings_outlined,
+                    color: Color(0xFF2563EB),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Penyelesaian oleh Admin',
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Perjalanan Travel Group hanya dapat ditandai selesai oleh Admin setelah seluruh armada selesai bertugas.',
+                          style: TextStyle(height: 1.45),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           _DetailSection(
             title: 'Customer',
             icon: Icons.person_outline,

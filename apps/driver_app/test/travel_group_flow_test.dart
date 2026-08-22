@@ -13,11 +13,18 @@ void main() {
       'status': 'pending',
       'tour_date': '2026-09-10',
       'required_vehicle_count': 5,
+      'leader_vehicle': {'name': 'Jeep Leader', 'plate_number': 'AB 1234 CD'},
+      'leader_reward_requested_rupiah': 200000,
+      'reward': {'status': 'estimated', 'total_reward_points': 508},
       'tour_package': {'name': 'Merapi Sunrise'},
     });
 
     expect(proposal.packageName, 'Merapi Sunrise');
     expect(proposal.requiredVehicleCount, 5);
+    expect(proposal.leaderVehicleName, 'Jeep Leader');
+    expect(proposal.leaderPlateNumber, 'AB 1234 CD');
+    expect(proposal.leaderRewardRequestedRupiah, 200000);
+    expect(proposal.leaderRewardTotalPoints, 508);
     expect(proposal.canCancel, isTrue);
   });
 
@@ -32,6 +39,12 @@ void main() {
         {
           'booking_code': 'OB-001',
           'driver_assignments': [
+            {
+              'id': 9,
+              'status': 'accepted',
+              'driver': {'id': 7, 'name': 'Andis'},
+              'vehicle': {'name': 'Jeep Leader', 'plate_number': 'B 001 AA'},
+            },
             {
               'id': 10,
               'status': 'offered',
@@ -117,10 +130,15 @@ class _FakeTravelGroupRepository implements TravelGroupRepository {
     required int packageId,
     required DateTime date,
     required int vehicleCount,
+    required int leaderVehicleId,
+    required int leaderRewardRupiah,
     int? memberLimit,
     String? notes,
   }) => throw UnimplementedError();
 
   @override
   Future<List<ProposalPackage>> packages() async => const [];
+
+  @override
+  Future<List<ProposalVehicle>> vehicles() async => const [];
 }

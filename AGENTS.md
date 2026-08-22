@@ -20,7 +20,8 @@
 - Store Sanctum tokens with secure device storage.
 - Handle revoked tokens, inactive or suspended accounts, validation errors, pagination, uploads, retries, and offline failures explicitly.
 - Never point normal development builds at production data.
-- Do not hardcode driver reward points, conversion rates, or withdrawal thresholds while product policy is pending.
+- Do not hardcode driver reward points, conversion rates, fees, or withdrawal thresholds; consume versioned backend reward quotes.
+- Current backend policy is `booking-v2`: participant count determines driver/vehicle slots, direct booking fee is 20%, and customer-selected Travel Group referral fee is 10% before organizer reward. Mobile must still consume quotes instead of duplicating these constants.
 
 ## Initial milestones
 

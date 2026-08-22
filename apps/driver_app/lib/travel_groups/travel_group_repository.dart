@@ -11,11 +11,14 @@ abstract interface class TravelGroupRepository {
   Future<List<DriverTravelGroup>> list();
   Future<DriverTravelGroup> show(int id);
   Future<List<ProposalPackage>> packages();
+  Future<List<ProposalVehicle>> vehicles();
   Future<DriverTravelGroup> create({
     required String name,
     required int packageId,
     required DateTime date,
     required int vehicleCount,
+    required int leaderVehicleId,
+    required int leaderRewardRupiah,
     int? memberLimit,
     String? notes,
   });
@@ -53,11 +56,22 @@ class ApiTravelGroupRepository implements TravelGroupRepository {
   }
 
   @override
+  Future<List<ProposalVehicle>> vehicles() async {
+    final response = await _api.get('/driver/vehicles');
+    return (response['data'] as List? ?? const [])
+        .map((item) => ProposalVehicle.fromJson(_map(item)))
+        .where((vehicle) => vehicle.isEligible)
+        .toList();
+  }
+
+  @override
   Future<DriverTravelGroup> create({
     required String name,
     required int packageId,
     required DateTime date,
     required int vehicleCount,
+    required int leaderVehicleId,
+    required int leaderRewardRupiah,
     int? memberLimit,
     String? notes,
   }) async {
@@ -68,6 +82,8 @@ class ApiTravelGroupRepository implements TravelGroupRepository {
         'tour_package_id': packageId,
         'tour_date': date.toIso8601String().split('T').first,
         'required_vehicle_count': vehicleCount,
+        'leader_vehicle_id': leaderVehicleId,
+        'leader_reward_requested_rupiah': leaderRewardRupiah,
         if (memberLimit != null) 'member_limit': memberLimit,
         if (notes != null && notes.isNotEmpty) 'notes': notes,
       },
