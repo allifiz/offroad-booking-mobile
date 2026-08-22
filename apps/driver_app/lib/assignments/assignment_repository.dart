@@ -3,7 +3,11 @@ import 'package:api_client/api_client.dart';
 import 'driver_assignment.dart';
 
 abstract interface class AssignmentRepository {
-  Future<AssignmentPageData> list({int page = 1, int perPage = 10});
+  Future<AssignmentPageData> list({
+    int page = 1,
+    int perPage = 10,
+    AssignmentScope scope = AssignmentScope.active,
+  });
   Future<DriverAssignment> show(int id);
   Future<DriverAssignment> accept(int id);
   Future<DriverAssignment> reject(int id, String reason);
@@ -11,15 +15,23 @@ abstract interface class AssignmentRepository {
   Future<DriverAssignment> completeTrip(int id);
 }
 
+enum AssignmentScope { active, history, all }
+
 class ApiAssignmentRepository implements AssignmentRepository {
   const ApiAssignmentRepository(this._apiClient);
 
   final ApiClient _apiClient;
 
   @override
-  Future<AssignmentPageData> list({int page = 1, int perPage = 10}) async {
+  Future<AssignmentPageData> list({
+    int page = 1,
+    int perPage = 10,
+    AssignmentScope scope = AssignmentScope.active,
+  }) async {
+    final scopeQuery =
+        scope == AssignmentScope.all ? '' : '&scope=${scope.name}';
     final response = await _apiClient.get(
-      '/driver/assignments?page=$page&per_page=$perPage',
+      '/driver/assignments?page=$page&per_page=$perPage$scopeQuery',
     );
     return AssignmentPageData.fromJson(
       Map<String, dynamic>.from(response['data'] as Map),

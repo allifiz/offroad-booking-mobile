@@ -73,6 +73,35 @@ class _DriverWalletPageState extends ConsumerState<DriverWalletPage> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
                   _BalanceCard(summary: _summary!),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF4DC),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          color: DriverDesign.orange,
+                          size: 20,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Nilai dan kebijakan biaya mengikuti konfigurasi backend. Periksa ringkasan sebelum mengajukan penarikan.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: DriverDesign.ink,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed:
@@ -150,6 +179,20 @@ class _WithdrawalRequestPageState extends ConsumerState<WithdrawalRequestPage> {
         padding: const EdgeInsets.all(20),
         children: [
           _BalanceCard(summary: widget.summary, compact: true),
+          const SizedBox(height: 14),
+          const Text(
+            'Rekening tujuan',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: DriverDesign.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Pastikan nama pemilik sama dengan data rekening bank.',
+            style: TextStyle(color: DriverDesign.muted),
+          ),
           const SizedBox(height: 24),
           TextFormField(
             controller: _bank,
@@ -207,11 +250,28 @@ class _WithdrawalRequestPageState extends ConsumerState<WithdrawalRequestPage> {
             },
           ),
           const SizedBox(height: 12),
-          Text(
-            'Perkiraan diterima: ${_rupiah(_requestedPoints * widget.summary.rupiahPerPoint)}',
-            style: const TextStyle(
-              color: DriverDesign.muted,
-              fontWeight: FontWeight.w600,
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF2FF),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                const Text(
+                  'Perkiraan diterima',
+                  style: TextStyle(color: DriverDesign.muted),
+                ),
+                const Spacer(),
+                Text(
+                  _rupiah(_requestedPoints * widget.summary.rupiahPerPoint),
+                  style: const TextStyle(
+                    color: DriverDesign.primary,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 24),
@@ -324,14 +384,33 @@ class _BalanceCard extends StatelessWidget {
     padding: EdgeInsets.all(compact ? 18 : 24),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [DriverDesign.hero, DriverDesign.primary],
+        colors: [DriverDesign.navy, Color(0xFF29466F)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
       ),
       borderRadius: BorderRadius.circular(24),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Poin tersedia', style: TextStyle(color: Colors.white70)),
+        Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .1),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(Icons.toll_outlined, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'Saldo poin tersedia',
+              style: TextStyle(color: Colors.white70),
+            ),
+          ],
+        ),
         const SizedBox(height: 6),
         Text(
           '${summary.availablePoints} poin',
@@ -366,6 +445,7 @@ class _LedgerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     color: Colors.white,
+    margin: const EdgeInsets.only(bottom: 10),
     child: ListTile(
       leading: CircleAvatar(
         backgroundColor:
@@ -401,6 +481,7 @@ class _WithdrawalTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     color: Colors.white,
+    margin: const EdgeInsets.only(bottom: 10),
     child: ListTile(
       leading: const CircleAvatar(child: Icon(Icons.account_balance_outlined)),
       title: Text(_rupiah(withdrawal.amount)),

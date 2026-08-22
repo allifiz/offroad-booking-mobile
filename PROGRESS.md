@@ -267,3 +267,241 @@ Next sequence:
    against local/staging API.
 
 Do not hardcode reward/finance policy while product decisions are pending.
+
+## Driver Travel Group — implemented 2026-08-14
+
+- Added Travel Group entry in the driver profile menu.
+- Added proposal list, create form, package/date selection, required vehicle
+  count, review status, rejection reason, and pending/draft cancellation.
+- Added repository/model separation using the new driver API contract.
+- Driver app verification passed: 16 tests and `flutter analyze` with no issues.
+
+Next manual Edge test:
+
+1. Login as an approved driver and open Profile > Travel Group.
+2. Submit a future trip proposal and confirm status `Menunggu review`.
+3. Login to Admin, open Travel Groups, then approve or reject the proposal.
+4. Refresh the driver page and verify status/rejection reason.
+5. For an approved group, attach a paid booking in Admin and complete the
+   required driver-vehicle assignments through the canonical booking flow.
+
+- Edge local connectivity fix 2026-08-14: a plain `flutter run -d edge` now
+  defaults to `http://127.0.0.1:8000/api/v1`; Android emulator keeps using
+  `10.0.2.2`. Explicit `API_BASE_URL` still overrides both defaults.
+
+## Driver UI/UX enhancement — batch 1 implemented 2026-08-14
+
+- Introduced a consistent driver theme for canvas, cards, inputs, app bars,
+  primary/secondary buttons, borders, radii, and operational status colors.
+- Rebuilt the dashboard hierarchy around driver readiness, assignment workload,
+  quick access, and concise verified-state communication.
+- Removed the non-functional Messages destination and promoted Travel Group to
+  a primary bottom-navigation destination.
+- Redesigned assignment list cards for faster scanning of package, date,
+  vehicle, booking code, and state.
+- Existing backend behavior remains unchanged. Verification passed: 16 driver
+  widget/unit tests and workspace `flutter analyze` with no issues.
+
+Next UI/UX batches:
+
+1. Assignment detail and trip action hierarchy.
+2. Travel Group list/create/detail clarity and status language.
+3. Vehicle/document list, upload, verification, and rejection recovery.
+4. Wallet/withdrawal, profile/edit, registration, login, and final responsive
+   Edge/mobile acceptance.
+
+## Driver UI/UX enhancement — batch 2 implemented 2026-08-14
+
+- Assignment detail now uses an operational hero, clear trip-state banner,
+  grouped travel/customer/vehicle information, and persistent contextual trip
+  actions.
+- Travel Group now has a dashboard-style summary, scannable package/date/fleet
+  rows, consistent status colors, safer cancellation confirmation, and clearer
+  leader-first fleet explanation in the proposal form.
+- Validation remains green: workspace `flutter analyze` has no issues and all
+  16 driver tests pass.
+
+Next: vehicle/document flows, followed by wallet/profile/auth and responsive
+acceptance on Edge and mobile.
+
+## Driver UI/UX enhancement — batch 3 implemented 2026-08-14
+
+- Vehicle/document landing now summarizes fleet and verification readiness.
+- Vehicle cards expose plate, capacity, document count, and verification state
+  in a scannable hierarchy.
+- Create/edit explains reverification consequences before submission.
+- Vehicle detail separates actions, photos, and documents with guidance for
+  each section. Rejected vehicles/documents show the reason prominently and a
+  specific replacement-document action.
+- Verification passed: all 16 driver tests, workspace `flutter analyze`, and
+  `git diff --check`.
+
+Next: wallet/withdrawal and profile/auth/registration visual pass, then final
+responsive Edge/mobile acceptance.
+
+## Driver UI/UX enhancement — batch 4 implemented 2026-08-15
+
+- Wallet now presents available/held points, configurable backend-derived value,
+  ledger, and withdrawals with clearer hierarchy and policy-neutral guidance.
+- Withdrawal form separates destination-account details from the live estimate
+  and preserves the confirmation step before submission.
+- Login now uses a responsive split layout on Edge and a compact mobile layout,
+  with clearer product positioning and form hierarchy.
+- Profile is now an operational account hub with grouped navigation and visible
+  verification context.
+- Registration is organized into four explicit stages: account, identity,
+  driver documents, and initial vehicle. File inputs show selected/replacement
+  state clearly.
+- Verification passed: workspace `flutter analyze` and all 16 driver tests.
+
+Next: final Edge/mobile responsive acceptance, overflow checks, and manual
+end-to-end walkthrough before considering the driver UI/UX MVP complete.
+
+## Driver UI/UX enhancement — final automated acceptance 2026-08-15
+
+- Driver web release compiled successfully with `flutter build web --release`.
+- Workspace analysis remains clean and all 16 driver tests pass.
+- `git diff --check` reports no whitespace errors; remaining messages are only
+  Git's Windows LF-to-CRLF conversion warnings.
+- Automated UI/UX work for the driver MVP is complete. The remaining gate is a
+  manual Edge walkthrough against the running local Laravel API.
+
+Manual Edge acceptance checklist:
+
+1. Start Laravel with `php artisan serve` and start the driver app with
+   `flutter run -d edge` (no `API_BASE_URL` is required for localhost).
+2. Verify login, registration-stage scrolling, responsive dashboard navigation,
+   availability changes, and logout.
+3. Verify assignment detail and every enabled lifecycle action with real data.
+4. Verify Travel Group proposal, admin review result, fleet progress, and
+   cancellation confirmation.
+5. Verify vehicle creation/editing, document upload/replacement, rejection
+   reason, and approved read-only document metadata.
+6. Verify wallet ledger, withdrawal estimate, account destination, submission,
+   and status history using backend-configured finance values.
+
+## End-to-end driver flow audit — 2026-08-15
+
+Automated baseline remains green: all 16 driver tests pass and `flutter analyze`
+reports no issues. Every documented driver route has a mobile integration except
+`GET /driver/travel-groups/{travelGroup}`; however, several product/UX gaps remain.
+
+Priority findings:
+
+1. **Travel Group detail/progress is incomplete.** The app lists and creates
+   proposals, but does not call the available detail endpoint. It ignores
+   booking/member counts and does not show the leader-filled fleet slot,
+   additional offered/accepted driver-vehicle pairs, or actual `x/y` fleet
+   readiness. The existing copy promises “kesiapan trip” without exposing it.
+2. **Dashboard assignment summary is misleading.** It uses the total of all
+   assignment statuses and labels it “tugas tersedia”. “Kelola Trip” and
+   “Riwayat Trip” currently open the exact same unfiltered list. The assignment
+   list itself has no active/history/status filters.
+3. **Initial registration loses document metadata.** Laravel accepts optional
+   `document_number` and `expires_at` for driver and vehicle documents, but the
+   Flutter registration model/repository sends only type and file. Consequently
+   initial KTP, SIM, and STNK metadata is stored as `NULL`. Driver-document
+   reupload also sends only the replacement file, so missing metadata cannot be
+   repaired from the driver app.
+4. **Registration UX is still one long form.** The four visual headings are not
+   an actual step flow; date of birth is a free-text `YYYY-MM-DD` field, file
+   labels are generic, client-side validation is minimal, and password fields
+   have no visibility control. This is error-prone on mobile.
+5. **Verification/availability language is incomplete.** Every non-approved
+   driver is described as “Menunggu verifikasi”, including rejected/suspended
+   states. The availability switch remains interactive for drivers who cannot
+   become available, so the user learns the restriction only after an API error.
+6. **Freshness and navigation need refinement.** Assignment and Travel Group
+   pages are preserved in an `IndexedStack` and do not reload when their tab is
+   revisited; new admin offers/reviews require pull-to-refresh. Travel Group is
+   also duplicated as both a primary tab and a Profile menu entry.
+7. **Document proof cannot be opened from the app.** Document cards show status
+   and metadata but provide no preview/open action for the uploaded JPG/PDF, so
+   the driver cannot verify which file is currently under review.
+8. **Login contains development data.** The email field is prefilled with
+   `driver1@offroad.test`; this must be limited to explicit local/debug builds or
+   removed before release.
+9. **OpenAPI registration contract is incomplete.** The backend request requires
+   driver documents, a vehicle, vehicle documents, and vehicle photos, while the
+   current `/driver/register` schema documents only the basic identity/profile
+   fields. Update the contract before treating registration integration as final.
+10. **Finance remains intentionally provisional.** Current withdrawal estimates
+    use the backend conversion rate, but gross/admin-fee/net policy and minimum
+    withdrawal presentation must wait for the pending product decision.
+
+Recommended implementation order:
+
+1. Complete Travel Group detail and real fleet progress.
+2. Correct active/history assignment counts, filters, and tab freshness.
+3. Fix registration document metadata and convert registration into a validated
+   step flow with date pickers.
+4. Make verification/availability states explicit, add document preview, and
+   remove release-visible seed credentials.
+5. Update OpenAPI and add widget/integration tests for each corrected transition.
+
+## Driver Travel Group operational detail — implemented 2026-08-15
+
+- Connected the previously unused `GET /driver/travel-groups/{id}` endpoint.
+- Every proposal card now opens a dedicated operational detail page.
+- Detail shows proposal/package/date/status, linked booking code, leader, notes,
+  rejection reason, and driver–vehicle assignment statuses.
+- Fleet readiness follows the Admin rule: the proposing leader automatically
+  fills the first slot; only additional `offered` or `accepted` assignments fill
+  more slots. Rejected/cancelled assignments remain visible but do not count.
+- The page explicitly distinguishes waiting for admin review, waiting for a
+  customer booking, missing additional armada, and fully satisfied fleet states.
+- Model and widget coverage includes the previously reported leader plus one
+  offered driver case (`2/2 terpenuhi`).
+
+Next: correct dashboard/assignment active-versus-history counts, add status
+filters, and refresh assignment/Travel Group data when tabs are revisited.
+
+## Driver Assignment active/history UX — implemented 2026-08-15
+
+- Added an additive backend query contract: `scope=active|history` on
+  `GET /driver/assignments`, including OpenAPI documentation and feature tests.
+- Active means offered/accepted assignments whose booking is not completed or
+  cancelled. History contains rejected/cancelled assignments and assignments
+  attached to completed/cancelled bookings.
+- Dashboard now counts only active work and labels the value `tugas aktif`.
+- “Kelola Trip” opens the Active scope; “Riwayat Trip” opens History instead of
+  routing both actions to an identical list.
+- The Trip page now exposes Active, History, and All filters backed by the API,
+  preserving correct pagination and scope-specific empty-state language.
+- Assignment and Travel Group tabs are reconstructed/refetched when revisited,
+  so new Admin offers and reviews no longer rely solely on manual pull-to-refresh.
+- Verification passed: 9 backend assignment-flow tests (47 assertions), all 17
+  driver tests, and driver `flutter analyze`.
+
+Next: fix initial-registration document metadata and rebuild registration as a
+validated mobile step flow with date pickers and clearer document identities.
+
+## Driver registration metadata and guided flow — implemented 2026-08-22
+
+- Registration remains the existing onboarding feature, now presented as a real
+  four-step flow: account, identity, driver documents, and initial vehicle.
+- Forward navigation is gated by step-specific validation; completed steps can
+  be revisited without losing entered values or selected files.
+- Date of birth, SIM expiry, and STNK expiry use date pickers. Password fields
+  include visibility controls, optional vehicle fields are no longer falsely
+  required, and numeric vehicle inputs receive numeric keyboards/validation.
+- Upload labels now explicitly identify profile photo, KTP, SIM, STNK, and
+  vehicle photo instead of generic numbered documents.
+- KTP/SIM document numbers are derived from the already entered NIK/SIM values
+  and displayed read-only in the document step. STNK number is collected once
+  before upload; saved document metadata remains read-only in vehicle detail.
+- Flutter multipart registration now sends `document_number` and `expires_at`
+  for driver/vehicle documents, fixing initial metadata being stored as `NULL`.
+- Backend registration now requires document numbers, validates uniqueness, and
+  includes a composite unique index for driver document type/number, matching
+  the existing vehicle-document protection.
+- `/driver/register` OpenAPI now documents all required nested documents,
+  vehicle data, photos, confirmation password, and metadata.
+- Local database was checked for duplicate driver document numbers and the new
+  migration applied successfully without changing existing rows.
+- Verification passed: 131 backend tests (815 assertions), all 19 driver tests,
+  clean `flutter analyze`, clean diff checks, and a successful web release build.
+
+Next: make rejected/suspended verification states and availability restrictions
+explicit, add document preview/open behavior, and remove seed login credentials
+from non-local builds.

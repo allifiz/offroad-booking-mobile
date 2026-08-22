@@ -19,6 +19,17 @@ flutter run -d edge `
   --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1
 ```
 
+For local Edge development, `API_BASE_URL` now defaults to
+`http://127.0.0.1:8000/api/v1`, so this shorter command also works:
+
+```powershell
+flutter run -d edge
+```
+
+The explicit `--dart-define` form remains recommended when switching between
+local, staging, and other environments. Android emulator development continues
+to default to `http://10.0.2.2:8000/api/v1`.
+
 Verified local driver:
 
 ```text
@@ -74,3 +85,43 @@ flutter build web --release `
     and verify the API returns a pending-approval response.
 
 Do not use production data for normal development tests.
+
+## Travel Group operational detail checklist
+
+1. Open **Group**, select a proposal, and confirm the detail page uses the same
+   package, date, status, and leader as Admin.
+2. Before a booking is attached, verify the page says that Admin has not linked
+   a customer booking yet.
+3. For a group requiring two vehicles, verify the leader alone shows `1/2`.
+4. Send one additional driver–vehicle offer from Admin, refresh the detail, and
+   verify it shows `2/2` even while the additional assignment is `Ditawarkan`.
+5. Reject or cancel that assignment and verify it remains visible but readiness
+   returns to `1/2`.
+6. Accept the replacement offer and verify the assignment reads `Diterima` and
+   readiness returns to `2/2`.
+
+## Assignment scope checklist
+
+1. Create one offered assignment and one completed assignment for the driver.
+2. Verify the Dashboard count includes only the offered/active assignment.
+3. Tap **Kelola Trip** and verify **Aktif** is selected.
+4. Tap **Riwayat Trip** from Dashboard and verify **Riwayat** is selected.
+5. Switch among **Aktif**, **Riwayat**, and **Semua** and verify the completed
+   booking appears only in History/All while the offered assignment appears in
+   Active/All.
+6. Create a new offer from Admin while another driver tab is open, return to
+   **Trip**, and verify the list reloads without restarting the app.
+
+## Driver registration metadata checklist
+
+1. Open registration and verify the user cannot jump forward past an incomplete
+   step, but can return to a completed step without losing data.
+2. Select date of birth through the picker; only users at least 18 years old can
+   be selected.
+3. Enter NIK and SIM number, then verify they appear read-only as the KTP/SIM
+   document numbers in the document step.
+4. Select future SIM and STNK expiry dates through their date pickers.
+5. Submit with KTP, SIM, STNK, profile photo, and vehicle photo, then inspect the
+   database and confirm `document_number` and `expires_at` are not `NULL`.
+6. Attempt another registration using an existing document number and verify a
+   clear validation error is returned without creating partial records/files.

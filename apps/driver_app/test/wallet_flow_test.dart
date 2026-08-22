@@ -78,7 +78,11 @@ void main() {
       find.widgetWithText(TextFormField, 'Jumlah poin'),
       '250',
     );
-    await tester.ensureVisible(find.text('Lanjutkan'));
+    await tester.scrollUntilVisible(
+      find.text('Lanjutkan'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Lanjutkan'));
     await tester.pumpAndSettle();
 

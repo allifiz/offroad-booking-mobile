@@ -77,6 +77,50 @@ class _VehicleListPageState extends ConsumerState<VehicleListPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: DriverDesign.navy,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: .1),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: const Icon(
+                            Icons.garage_outlined,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${_vehicles.length} kendaraan',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              Text(
+                                '${_vehicles.where((item) => item.verificationStatus == 'approved').length} terverifikasi · ${_driverDocuments.length} dokumen pribadi',
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   const _SectionTitle('Dokumen driver'),
                   if (_driverDocuments.isEmpty)
                     const _EmptyCard(
@@ -222,9 +266,40 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          Text(
+            widget.vehicle == null
+                ? 'Daftarkan armada'
+                : 'Perbarui data armada',
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: DriverDesign.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
           const Text(
-            'Lengkapi Data Di bawah ini',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            'Isi data sesuai dokumen resmi kendaraan agar proses verifikasi lebih cepat.',
+            style: TextStyle(color: DriverDesign.muted, height: 1.45),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF4DC),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.verified_user_outlined, color: DriverDesign.orange),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Perubahan nomor polisi, kapasitas, atau identitas utama akan ditinjau ulang oleh admin.',
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           _field(_name, 'Nama kendaraan', required: true),
@@ -401,6 +476,10 @@ class _VehicleDetailPageState extends ConsumerState<VehicleDetailPage> {
                 children: [
                   _VehicleHeader(_vehicle!),
                   const SizedBox(height: 22),
+                  const _SectionTitle(
+                    'Aksi kendaraan',
+                    subtitle: 'Tambahkan bukti visual dan dokumen resmi.',
+                  ),
                   Row(
                     children: [
                       Expanded(
@@ -421,7 +500,11 @@ class _VehicleDetailPageState extends ConsumerState<VehicleDetailPage> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  const _SectionTitle('Foto kendaraan'),
+                  const _SectionTitle(
+                    'Foto kendaraan',
+                    subtitle:
+                        'Lengkapi sisi depan, belakang, samping, dan interior.',
+                  ),
                   if (_vehicle!.photos.isEmpty)
                     const _EmptyCard('Belum ada foto kendaraan.')
                   else
@@ -461,7 +544,11 @@ class _VehicleDetailPageState extends ConsumerState<VehicleDetailPage> {
                       ),
                     ),
                   const SizedBox(height: 24),
-                  const _SectionTitle('Dokumen kendaraan'),
+                  const _SectionTitle(
+                    'Dokumen kendaraan',
+                    subtitle:
+                        'Pantau status STNK, KIR, asuransi, dan dokumen lain.',
+                  ),
                   if (_vehicle!.documents.isEmpty)
                     const _EmptyCard('Belum ada dokumen kendaraan.')
                   else
@@ -754,6 +841,11 @@ String _apiDate(DateTime value) =>
     '${value.month.toString().padLeft(2, '0')}-'
     '${value.day.toString().padLeft(2, '0')}';
 
+String _displayDate(DateTime value) =>
+    '${value.day.toString().padLeft(2, '0')}/'
+    '${value.month.toString().padLeft(2, '0')}/'
+    '${value.year}';
+
 class _VehicleCard extends StatelessWidget {
   const _VehicleCard({required this.vehicle, required this.onTap});
   final DriverVehicle vehicle;
@@ -762,15 +854,80 @@ class _VehicleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     color: Colors.white,
-    child: ListTile(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: InkWell(
       onTap: onTap,
-      leading: const CircleAvatar(child: Icon(Icons.directions_car_outlined)),
-      title: Text(vehicle.name),
-      subtitle: Text(
-        '${vehicle.plateNumber} • ${vehicle.capacity} penumpang\n'
-        '${vehicle.documents.length} dokumen • ${vehicle.photos.length} foto',
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: DriverDesign.primary.withValues(alpha: .09),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.directions_car_outlined,
+                    color: DriverDesign.primary,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        vehicle.name,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        vehicle.plateNumber,
+                        style: const TextStyle(
+                          color: DriverDesign.muted,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _VerificationChip(vehicle.verificationStatus),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Icon(
+                  Icons.people_outline,
+                  size: 17,
+                  color: DriverDesign.muted,
+                ),
+                const SizedBox(width: 6),
+                Text('${vehicle.capacity} penumpang'),
+                const SizedBox(width: 16),
+                const Icon(
+                  Icons.description_outlined,
+                  size: 17,
+                  color: DriverDesign.muted,
+                ),
+                const SizedBox(width: 6),
+                Text('${vehicle.documents.length} dokumen'),
+                const Spacer(),
+                const Icon(Icons.chevron_right, color: DriverDesign.primary),
+              ],
+            ),
+          ],
+        ),
       ),
-      trailing: _VerificationChip(vehicle.verificationStatus),
     ),
   );
 }
@@ -783,7 +940,7 @@ class _VehicleHeader extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: DriverDesign.navy,
       borderRadius: BorderRadius.circular(22),
     ),
     child: Column(
@@ -796,7 +953,8 @@ class _VehicleHeader extends StatelessWidget {
                 vehicle.name,
                 style: const TextStyle(
                   fontSize: 23,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
                 ),
               ),
             ),
@@ -804,7 +962,10 @@ class _VehicleHeader extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Text('${vehicle.plateNumber} • ${vehicle.capacity} penumpang'),
+        Text(
+          '${vehicle.plateNumber} • ${vehicle.capacity} penumpang',
+          style: const TextStyle(color: Colors.white70),
+        ),
         if (vehicle.brand != null || vehicle.model != null)
           Text(
             [
@@ -812,12 +973,24 @@ class _VehicleHeader extends StatelessWidget {
               vehicle.model,
               vehicle.year?.toString(),
             ].whereType<String>().join(' '),
+            style: const TextStyle(color: Colors.white70),
           ),
         if (vehicle.rejectionReason?.isNotEmpty == true) ...[
           const SizedBox(height: 14),
-          Text(
-            vehicle.rejectionReason!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFECEC),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              'Perlu diperbaiki: ${vehicle.rejectionReason!}',
+              style: const TextStyle(
+                color: Color(0xFFC63D3D),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ],
@@ -833,24 +1006,82 @@ class _DocumentTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     color: Colors.white,
-    child: ListTile(
-      leading: const Icon(Icons.description_outlined),
-      title: Text(_typeLabel(document.type)),
-      subtitle: Text(
-        [
-          if (document.documentNumber?.isNotEmpty == true)
-            document.documentNumber!,
-          if (document.rejectionReason?.isNotEmpty == true)
-            document.rejectionReason!,
-        ].join('\n'),
-      ),
-      trailing:
-          onReupload == null
-              ? _VerificationChip(document.verificationStatus)
-              : TextButton(
-                onPressed: onReupload,
-                child: const Text('Unggah ulang'),
+    margin: const EdgeInsets.only(bottom: 10),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: DriverDesign.surface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.description_outlined,
+                  color: DriverDesign.primary,
+                ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _typeLabel(document.type),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                    if (document.documentNumber?.isNotEmpty == true)
+                      Text(
+                        document.documentNumber!,
+                        style: const TextStyle(
+                          color: DriverDesign.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              _VerificationChip(document.verificationStatus),
+            ],
+          ),
+          if (document.expiresAt != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                'Berlaku hingga ${_displayDate(document.expiresAt!)}',
+                style: const TextStyle(color: DriverDesign.muted, fontSize: 12),
+              ),
+            ),
+          if (document.rejectionReason?.isNotEmpty == true)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFECEC),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                document.rejectionReason!,
+                style: const TextStyle(color: Color(0xFFC63D3D), fontSize: 12),
+              ),
+            ),
+          if (onReupload != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: FilledButton.icon(
+                onPressed: onReupload,
+                icon: const Icon(Icons.upload_file_outlined),
+                label: const Text('Unggah dokumen pengganti'),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -860,25 +1091,53 @@ class _VerificationChip extends StatelessWidget {
   final String status;
 
   @override
-  Widget build(BuildContext context) => Chip(
-    label: Text(switch (status) {
-      'approved' => 'Disetujui',
-      'rejected' => 'Ditolak',
-      _ => 'Menunggu',
-    }),
-    visualDensity: VisualDensity.compact,
-  );
+  Widget build(BuildContext context) {
+    final (label, color) = switch (status) {
+      'approved' => ('Disetujui', DriverDesign.success),
+      'rejected' => ('Ditolak', const Color(0xFFC63D3D)),
+      _ => ('Menunggu', const Color(0xFFE58A00)),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+  const _SectionTitle(this.text, {this.subtitle});
   final String text;
+  final String? subtitle;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          text,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+        ),
+        if (subtitle != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text(
+              subtitle!,
+              style: const TextStyle(color: DriverDesign.muted, fontSize: 12),
+            ),
+          ),
+      ],
     ),
   );
 }

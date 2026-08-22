@@ -57,6 +57,11 @@ void main() {
     expect(find.text('Lava Tour Merapi'), findsOneWidget);
     expect(find.text('Ditawarkan'), findsOneWidget);
     expect(find.textContaining('ASG-000007'), findsOneWidget);
+    expect(repository.requestedScopes, [AssignmentScope.active]);
+
+    await tester.tap(find.text('Riwayat'));
+    await tester.pumpAndSettle();
+    expect(repository.requestedScopes.last, AssignmentScope.history);
   });
 
   testWidgets('accepts an offered assignment after confirmation', (
@@ -141,6 +146,7 @@ class _FakeAssignmentRepository implements AssignmentRepository {
   final List<int> acceptedIds = [];
   final List<int> startedIds = [];
   final List<int> completedIds = [];
+  final List<AssignmentScope> requestedScopes = [];
 
   @override
   Future<DriverAssignment> accept(int id) async {
@@ -150,13 +156,19 @@ class _FakeAssignmentRepository implements AssignmentRepository {
   }
 
   @override
-  Future<AssignmentPageData> list({int page = 1, int perPage = 10}) async =>
-      AssignmentPageData(
-        items: items,
-        currentPage: 1,
-        lastPage: 1,
-        total: items.length,
-      );
+  Future<AssignmentPageData> list({
+    int page = 1,
+    int perPage = 10,
+    AssignmentScope scope = AssignmentScope.active,
+  }) async {
+    requestedScopes.add(scope);
+    return AssignmentPageData(
+      items: items,
+      currentPage: 1,
+      lastPage: 1,
+      total: items.length,
+    );
+  }
 
   @override
   Future<DriverAssignment> reject(int id, String reason) async => show(id);

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 enum ApiEnvironment { development, staging, production }
 
 class ApiConfig {
@@ -8,10 +10,16 @@ class ApiConfig {
       'APP_ENV',
       defaultValue: 'development',
     );
-    const baseUrl = String.fromEnvironment(
+    const configuredBaseUrl = String.fromEnvironment(
       'API_BASE_URL',
-      defaultValue: 'http://10.0.2.2:8000/api/v1',
+      defaultValue: '',
     );
+    final baseUrl =
+        configuredBaseUrl.isNotEmpty
+            ? configuredBaseUrl
+            : kIsWeb
+            ? 'http://127.0.0.1:8000/api/v1'
+            : 'http://10.0.2.2:8000/api/v1';
 
     return ApiConfig(
       environment: ApiEnvironment.values.firstWhere(

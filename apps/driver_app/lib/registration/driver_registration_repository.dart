@@ -9,6 +9,20 @@ class RegistrationFile {
   final String fileName;
 }
 
+class RegistrationDocument {
+  const RegistrationDocument({
+    required this.type,
+    required this.file,
+    required this.documentNumber,
+    this.expiresAt,
+  });
+
+  final String type;
+  final RegistrationFile file;
+  final String documentNumber;
+  final String? expiresAt;
+}
+
 class DriverRegistrationData {
   const DriverRegistrationData({
     required this.name,
@@ -36,10 +50,10 @@ class DriverRegistrationData {
   final String name, email, phone, password, passwordConfirmation;
   final String identityNumber, licenseNumber, address, dateOfBirth;
   final RegistrationFile profilePhoto;
-  final List<({String type, RegistrationFile file})> driverDocuments;
+  final List<RegistrationDocument> driverDocuments;
   final String vehicleName, plateNumber, vehicleBrand, vehicleModel;
   final String vehicleYear, vehicleCapacity, vehicleNotes;
-  final List<({String type, RegistrationFile file})> vehicleDocuments;
+  final List<RegistrationDocument> vehicleDocuments;
   final List<RegistrationFile> vehiclePhotos;
 }
 
@@ -77,11 +91,20 @@ class ApiDriverRegistrationRepository implements DriverRegistrationRepository {
     for (var i = 0; i < data.driverDocuments.length; i++) {
       final document = data.driverDocuments[i];
       fields['driver_documents[$i][type]'] = document.type;
+      fields['driver_documents[$i][document_number]'] = document.documentNumber;
+      if (document.expiresAt?.isNotEmpty == true) {
+        fields['driver_documents[$i][expires_at]'] = document.expiresAt;
+      }
       files['driver_documents[$i][file]'] = _upload(document.file);
     }
     for (var i = 0; i < data.vehicleDocuments.length; i++) {
       final document = data.vehicleDocuments[i];
       fields['vehicle_documents[$i][type]'] = document.type;
+      fields['vehicle_documents[$i][document_number]'] =
+          document.documentNumber;
+      if (document.expiresAt?.isNotEmpty == true) {
+        fields['vehicle_documents[$i][expires_at]'] = document.expiresAt;
+      }
       files['vehicle_documents[$i][file]'] = _upload(document.file);
     }
     for (var i = 0; i < data.vehiclePhotos.length; i++) {

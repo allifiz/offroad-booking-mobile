@@ -10,7 +10,11 @@ final assignmentRepositoryProvider = Provider<AssignmentRepository>(
 );
 
 class AssignmentListPage extends ConsumerStatefulWidget {
-  const AssignmentListPage({super.key});
+  const AssignmentListPage({
+    this.initialScope = AssignmentScope.active,
+    super.key,
+  });
+  final AssignmentScope initialScope;
 
   @override
   ConsumerState<AssignmentListPage> createState() => _AssignmentListPageState();
@@ -23,10 +27,12 @@ class _AssignmentListPageState extends ConsumerState<AssignmentListPage> {
   bool _loading = true;
   bool _loadingMore = false;
   Object? _error;
+  late AssignmentScope _scope;
 
   @override
   void initState() {
     super.initState();
+    _scope = widget.initialScope;
     Future.microtask(_refresh);
   }
 
@@ -36,7 +42,9 @@ class _AssignmentListPageState extends ConsumerState<AssignmentListPage> {
       _error = null;
     });
     try {
-      final result = await ref.read(assignmentRepositoryProvider).list();
+      final result = await ref
+          .read(assignmentRepositoryProvider)
+          .list(scope: _scope);
       if (!mounted) return;
       setState(() {
         _items
@@ -58,7 +66,7 @@ class _AssignmentListPageState extends ConsumerState<AssignmentListPage> {
     try {
       final result = await ref
           .read(assignmentRepositoryProvider)
-          .list(page: _page + 1);
+          .list(page: _page + 1, scope: _scope);
       if (!mounted) return;
       setState(() {
         _items.addAll(result.items);
@@ -77,8 +85,35 @@ class _AssignmentListPageState extends ConsumerState<AssignmentListPage> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Scaffold(appBar: AppBar(title: const Text('Assignment')), body: _body());
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Perjalanan saya')),
+    body: Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+          child: SegmentedButton<AssignmentScope>(
+            segments: const [
+              ButtonSegment(
+                value: AssignmentScope.active,
+                label: Text('Aktif'),
+              ),
+              ButtonSegment(
+                value: AssignmentScope.history,
+                label: Text('Riwayat'),
+              ),
+              ButtonSegment(value: AssignmentScope.all, label: Text('Semua')),
+            ],
+            selected: {_scope},
+            onSelectionChanged: (values) {
+              setState(() => _scope = values.single);
+              _refresh();
+            },
+          ),
+        ),
+        Expanded(child: _body()),
+      ],
+    ),
+  );
 
   Widget _body() {
     if (_loading) return const Center(child: CircularProgressIndicator());
@@ -95,9 +130,9 @@ class _AssignmentListPageState extends ConsumerState<AssignmentListPage> {
       onRefresh: _refresh,
       child:
           _items.isEmpty
-              ? const _ScrollableEmptyState()
+              ? _ScrollableEmptyState(scope: _scope)
               : ListView.builder(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
                 itemCount: _items.length + (_hasMore ? 1 : 0),
                 itemBuilder: (context, index) {
                   if (index == _items.length) {
@@ -328,39 +363,105 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.packageName,
-                  style: Theme.of(context).textTheme.headlineSmall,
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFF17243A),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.route_rounded, color: Colors.white),
+                    const Spacer(),
+                    _StatusChip(status: item.status),
+                  ],
                 ),
-              ),
-              _StatusChip(status: item.status),
-            ],
+                const SizedBox(height: 20),
+                Text(
+                  item.packageName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${_date(item.tourDate)} · ${item.participantCount} peserta',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    _tripStatusLabel(item.tripStatus),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
-          _DetailRow(label: 'Kode booking', value: item.bookingCode),
-          _DetailRow(
-            label: 'Status perjalanan',
-            value: _tripStatusLabel(item.tripStatus),
+          _DetailSection(
+            title: 'Informasi perjalanan',
+            icon: Icons.map_outlined,
+            children: [
+              _DetailRow(label: 'Kode booking', value: item.bookingCode),
+              _DetailRow(label: 'Titik temu', value: item.meetingPoint ?? '-'),
+              if (item.bookingNotes?.isNotEmpty == true)
+                _DetailRow(label: 'Catatan booking', value: item.bookingNotes!),
+            ],
           ),
-          _DetailRow(label: 'Tanggal perjalanan', value: _date(item.tourDate)),
-          _DetailRow(
-            label: 'Jumlah peserta',
-            value: '${item.participantCount} orang',
+          const SizedBox(height: 14),
+          _DetailSection(
+            title: 'Customer',
+            icon: Icons.person_outline,
+            children: [
+              _DetailRow(label: 'Nama', value: item.customerName ?? '-'),
+              _DetailRow(
+                label: 'Nomor telepon',
+                value: item.customerPhone ?? '-',
+              ),
+            ],
           ),
-          _DetailRow(label: 'Titik temu', value: item.meetingPoint ?? '-'),
-          const Divider(height: 32),
-          _DetailRow(label: 'Customer', value: item.customerName ?? '-'),
-          _DetailRow(label: 'Telepon', value: item.customerPhone ?? '-'),
-          const Divider(height: 32),
-          _DetailRow(label: 'Kendaraan', value: item.vehicleName),
-          _DetailRow(label: 'Nomor polisi', value: item.plateNumber),
-          if (item.bookingNotes?.isNotEmpty == true)
-            _DetailRow(label: 'Catatan booking', value: item.bookingNotes!),
+          const SizedBox(height: 14),
+          _DetailSection(
+            title: 'Kendaraan bertugas',
+            icon: Icons.directions_car_outlined,
+            children: [
+              _DetailRow(label: 'Kendaraan', value: item.vehicleName),
+              _DetailRow(label: 'Nomor polisi', value: item.plateNumber),
+            ],
+          ),
           if (item.rejectionReason?.isNotEmpty == true)
-            _DetailRow(label: 'Alasan penolakan', value: item.rejectionReason!),
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFECEC),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: _DetailRow(
+                  label: 'Alasan penolakan',
+                  value: item.rejectionReason!,
+                ),
+              ),
+            ),
+          const SizedBox(height: 100),
         ],
       ),
     );
@@ -408,6 +509,51 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
   }
 }
 
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF2FF),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: const Color(0xFF0D6EFD), size: 20),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
 class _AssignmentCard extends StatelessWidget {
   const _AssignmentCard({required this.assignment, required this.onTap});
   final DriverAssignment assignment;
@@ -416,14 +562,83 @@ class _AssignmentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     margin: const EdgeInsets.only(bottom: 12),
-    child: ListTile(
+    child: InkWell(
       onTap: onTap,
-      title: Text(assignment.packageName),
-      subtitle: Text(
-        '${_date(assignment.tourDate)} · ${assignment.vehicleName}\n${assignment.bookingCode}',
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    assignment.packageName,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                _StatusChip(status: assignment.status),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Icon(
+                  Icons.calendar_month_outlined,
+                  size: 18,
+                  color: Color(0xFF7D848D),
+                ),
+                const SizedBox(width: 8),
+                Text(_date(assignment.tourDate)),
+                const SizedBox(width: 18),
+                const Icon(
+                  Icons.directions_car_outlined,
+                  size: 18,
+                  color: Color(0xFF7D848D),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    assignment.vehicleName,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text(
+                  assignment.bookingCode,
+                  style: const TextStyle(
+                    color: Color(0xFF7D848D),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Spacer(),
+                const Text(
+                  'Lihat detail',
+                  style: TextStyle(
+                    color: Color(0xFF0D6EFD),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: Color(0xFF0D6EFD),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
-      isThreeLine: true,
-      trailing: _StatusChip(status: assignment.status),
     ),
   );
 }
@@ -433,7 +648,30 @@ class _StatusChip extends StatelessWidget {
   final DriverAssignmentStatus status;
 
   @override
-  Widget build(BuildContext context) => Chip(label: Text(_statusLabel(status)));
+  Widget build(BuildContext context) {
+    final color = switch (status) {
+      DriverAssignmentStatus.accepted => const Color(0xFF138A60),
+      DriverAssignmentStatus.offered => const Color(0xFFE58A00),
+      DriverAssignmentStatus.rejected ||
+      DriverAssignmentStatus.cancelled => const Color(0xFFC63D3D),
+      DriverAssignmentStatus.unknown => const Color(0xFF7D848D),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        _statusLabel(status),
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w800,
+          fontSize: 11,
+        ),
+      ),
+    );
+  }
 }
 
 class _DetailRow extends StatelessWidget {
@@ -443,29 +681,45 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Column(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
-        const SizedBox(height: 3),
-        Text(value),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: Color(0xFF7D848D), fontSize: 13),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
       ],
     ),
   );
 }
 
 class _ScrollableEmptyState extends StatelessWidget {
-  const _ScrollableEmptyState();
+  const _ScrollableEmptyState({required this.scope});
+  final AssignmentScope scope;
 
   @override
   Widget build(BuildContext context) => ListView(
     physics: const AlwaysScrollableScrollPhysics(),
-    children: const [
-      SizedBox(height: 180),
-      Icon(Icons.assignment_outlined, size: 48),
-      SizedBox(height: 12),
-      Text('Belum ada assignment.', textAlign: TextAlign.center),
+    children: [
+      const SizedBox(height: 180),
+      const Icon(Icons.assignment_outlined, size: 48),
+      const SizedBox(height: 12),
+      Text(switch (scope) {
+        AssignmentScope.active => 'Tidak ada assignment aktif.',
+        AssignmentScope.history => 'Belum ada riwayat perjalanan.',
+        AssignmentScope.all => 'Belum ada assignment.',
+      }, textAlign: TextAlign.center),
     ],
   );
 }

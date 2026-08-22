@@ -19,6 +19,7 @@ import 'wallet/wallet_pages.dart';
 import 'wallet/wallet_repository.dart';
 import 'vehicles/vehicle_pages.dart';
 import 'vehicles/vehicle_repository.dart';
+import 'travel_groups/travel_group_repository.dart';
 
 const _tokenKey = 'sanctum_access_token';
 
@@ -211,7 +212,9 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
     final profile = Map<String, dynamic>.from(
       userJson['driver_profile'] as Map,
     );
-    final assignmentResponse = await api.get('/driver/assignments?per_page=1');
+    final assignmentResponse = await api.get(
+      '/driver/assignments?scope=active&per_page=1',
+    );
     final paginator = Map<String, dynamic>.from(
       assignmentResponse['data'] as Map,
     );
@@ -251,6 +254,9 @@ Future<void> main() async {
         driverRegistrationRepositoryProvider.overrideWith(
           (ref) =>
               ApiDriverRegistrationRepository(ref.watch(apiClientProvider)),
+        ),
+        travelGroupRepositoryProvider.overrideWith(
+          (ref) => ApiTravelGroupRepository(ref.watch(apiClientProvider)),
         ),
       ],
       child: const DriverApp(),
@@ -298,8 +304,72 @@ class _DriverAppState extends ConsumerState<DriverApp> {
     title: 'Offroad Driver',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF9E4D32)),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: DriverDesign.primary,
+        primary: DriverDesign.primary,
+        surface: Colors.white,
+      ),
       useMaterial3: true,
+      scaffoldBackgroundColor: DriverDesign.canvas,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: DriverDesign.canvas,
+        foregroundColor: DriverDesign.ink,
+        elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: DriverDesign.ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: DriverDesign.border),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: DriverDesign.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: DriverDesign.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: DriverDesign.primary, width: 1.5),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          side: const BorderSide(color: DriverDesign.border),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
     ),
     home: const DriverAuthGate(),
   );
@@ -350,51 +420,133 @@ class _DriverLoginPageState extends ConsumerState<DriverLoginPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Offroad Driver',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 8),
-              const Text('Masuk untuk melihat tugas perjalanan Anda.'),
-              const SizedBox(height: 24),
-              TextField(
-                controller: emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password'),
-                onSubmitted: (_) => _login(),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _login,
-                child: const Text('Masuk sebagai driver'),
-              ),
-              TextButton(
-                onPressed:
-                    () => Navigator.of(context).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => const DriverRegistrationPage(),
-                      ),
+    body: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 850;
+          final form = ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 430),
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: DriverDesign.primary,
+                      borderRadius: BorderRadius.circular(17),
                     ),
-                child: const Text('Daftar sebagai driver'),
+                    child: const Icon(
+                      Icons.directions_car_filled_outlined,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Selamat datang kembali',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: DriverDesign.ink,
+                      letterSpacing: -.5,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Masuk untuk mengelola kesiapan, perjalanan, dan armada kamu.',
+                    style: TextStyle(color: DriverDesign.muted, height: 1.5),
+                  ),
+                  const SizedBox(height: 28),
+                  TextField(
+                    controller: emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email',
+                      prefixIcon: Icon(Icons.mail_outline),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: passwordController,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Password',
+                      prefixIcon: Icon(Icons.lock_outline),
+                    ),
+                    onSubmitted: (_) => _login(),
+                  ),
+                  const SizedBox(height: 22),
+                  FilledButton(
+                    onPressed: _login,
+                    child: const Text('Masuk sebagai driver'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed:
+                        () => Navigator.of(context).push<void>(
+                          MaterialPageRoute(
+                            builder: (_) => const DriverRegistrationPage(),
+                          ),
+                        ),
+                    child: const Text('Belum punya akun? Daftar driver'),
+                  ),
+                ],
+              ),
+            ),
+          );
+          if (!wide) return SingleChildScrollView(child: Center(child: form));
+          return Row(
+            children: [
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(44),
+                  decoration: BoxDecoration(
+                    color: DriverDesign.navy,
+                    borderRadius: BorderRadius.circular(28),
+                  ),
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.landscape_rounded,
+                        color: DriverDesign.mint,
+                        size: 54,
+                      ),
+                      SizedBox(height: 24),
+                      Text(
+                        'Setiap perjalanan dimulai dari kesiapan.',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 38,
+                          fontWeight: FontWeight.w900,
+                          height: 1.1,
+                        ),
+                      ),
+                      SizedBox(height: 14),
+                      Text(
+                        'Satu ruang kerja untuk assignment, Travel Group, kendaraan, dokumen, dan poin driver.',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(child: Center(child: form)),
               ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     ),
   );

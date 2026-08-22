@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assignments/assignment_pages.dart';
+import 'assignments/assignment_repository.dart';
 import 'main.dart' show DriverDashboard, driverSessionProvider;
 import 'wallet/wallet_pages.dart';
 import 'vehicles/vehicle_pages.dart';
+import 'travel_groups/travel_group_pages.dart';
 
 class DriverDesign {
   static const ink = Color(0xFF1B1E28);
@@ -17,6 +19,10 @@ class DriverDesign {
   static const mint = Color(0xFF37FABF);
   static const muted = Color(0xFF7D848D);
   static const surface = Color(0xFFF7F7F9);
+  static const canvas = Color(0xFFF4F6FA);
+  static const border = Color(0xFFE5E9F0);
+  static const success = Color(0xFF138A60);
+  static const navy = Color(0xFF17243A);
 }
 
 class DriverShell extends ConsumerStatefulWidget {
@@ -32,6 +38,9 @@ class _DriverShellState extends ConsumerState<DriverShell>
   static const _refreshInterval = Duration(seconds: 10);
 
   int _index = 0;
+  AssignmentScope _assignmentScope = AssignmentScope.active;
+  int _assignmentRefreshVersion = 0;
+  int _groupRefreshVersion = 0;
   late bool _available;
   bool _updatingAvailability = false;
   bool _refreshing = false;
@@ -83,7 +92,20 @@ class _DriverShellState extends ConsumerState<DriverShell>
   }
 
   void _changeTab(int value) {
-    setState(() => _index = value);
+    setState(() {
+      _index = value;
+      if (value == 1) _assignmentRefreshVersion++;
+      if (value == 2) _groupRefreshVersion++;
+    });
+    _refreshDashboard();
+  }
+
+  void _openAssignments(AssignmentScope scope) {
+    setState(() {
+      _assignmentScope = scope;
+      _assignmentRefreshVersion++;
+      _index = 1;
+    });
     _refreshDashboard();
   }
 
@@ -117,24 +139,23 @@ class _DriverShellState extends ConsumerState<DriverShell>
         available: _available,
         updatingAvailability: _updatingAvailability,
         onAvailabilityChanged: _updateAvailability,
-        onOpenTrips: () => _changeTab(1),
+        onOpenActiveTrips: () => _openAssignments(AssignmentScope.active),
+        onOpenTripHistory: () => _openAssignments(AssignmentScope.history),
+        onOpenGroups: () => _changeTab(2),
         onRefresh: _refreshDashboard,
       ),
-      const AssignmentListPage(),
-      const _MessagesView(),
+      AssignmentListPage(
+        key: ValueKey('assignments-$_assignmentRefreshVersion'),
+        initialScope: _assignmentScope,
+      ),
+      DriverTravelGroupPage(
+        key: ValueKey('groups-$_groupRefreshVersion'),
+        embedded: true,
+      ),
       _ProfileView(dashboard: widget.dashboard),
     ];
     return Scaffold(
       body: IndexedStack(index: _index, children: pages),
-      floatingActionButton:
-          _index == 2
-              ? FloatingActionButton(
-                backgroundColor: DriverDesign.primary,
-                foregroundColor: Colors.white,
-                onPressed: () => _showUnavailable(context),
-                child: const Icon(Icons.search),
-              )
-              : null,
       bottomNavigationBar: _BottomNav(index: _index, onChanged: _changeTab),
     );
   }
@@ -146,21 +167,25 @@ class _HomeView extends StatelessWidget {
     required this.available,
     required this.updatingAvailability,
     required this.onAvailabilityChanged,
-    required this.onOpenTrips,
+    required this.onOpenActiveTrips,
+    required this.onOpenTripHistory,
+    required this.onOpenGroups,
     required this.onRefresh,
   });
   final DriverDashboard dashboard;
   final bool available;
   final bool updatingAvailability;
   final ValueChanged<bool> onAvailabilityChanged;
-  final VoidCallback onOpenTrips;
+  final VoidCallback onOpenActiveTrips;
+  final VoidCallback onOpenTripHistory;
+  final VoidCallback onOpenGroups;
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: onRefresh,
     child: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
         SafeArea(
           bottom: false,
@@ -180,58 +205,129 @@ class _HomeView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                dashboard.user.name,
-                style: const TextStyle(color: DriverDesign.ink),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Selamat datang',
+                      style: TextStyle(color: DriverDesign.muted, fontSize: 12),
+                    ),
+                    Text(
+                      dashboard.user.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: DriverDesign.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const Spacer(),
-              IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.notifications_none_rounded),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color:
+                      dashboard.verificationStatus == 'approved'
+                          ? const Color(0xFFE8F7F0)
+                          : const Color(0xFFFFF4DC),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  dashboard.verificationStatus == 'approved'
+                      ? 'Terverifikasi'
+                      : 'Menunggu verifikasi',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color:
+                        dashboard.verificationStatus == 'approved'
+                            ? DriverDesign.success
+                            : DriverDesign.orange,
+                  ),
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 20),
         const Text(
-          'Wisata offroad garut',
+          'Pusat operasional',
           style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
+            fontSize: 28,
+            fontWeight: FontWeight.w900,
             color: DriverDesign.ink,
+            letterSpacing: -.5,
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 6),
+        const Text(
+          'Kelola kesiapan, perjalanan, dan pengajuan group dari satu tempat.',
+          style: TextStyle(color: DriverDesign.muted, height: 1.45),
+        ),
+        const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
-            color: DriverDesign.orange,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 5,
-                offset: Offset(0, 3),
-              ),
-            ],
+            color:
+                available ? const Color(0xFFE8F7F0) : const Color(0xFFFFF4DC),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color:
+                  available ? const Color(0xFFBCE8D5) : const Color(0xFFFFDC96),
+            ),
           ),
           child: Row(
             children: [
-              const Expanded(
-                child: Text(
-                  'Siap Menerima Trip?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: available ? DriverDesign.success : DriverDesign.orange,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  available ? Icons.check_rounded : Icons.pause_rounded,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      available
+                          ? 'Siap menerima trip'
+                          : 'Sedang tidak tersedia',
+                      style: const TextStyle(
+                        color: DriverDesign.ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      available
+                          ? 'Admin dapat menugaskan perjalanan baru.'
+                          : 'Aktifkan saat kamu siap menerima tugas.',
+                      style: const TextStyle(
+                        color: DriverDesign.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Switch(
                 value: available,
                 onChanged: updatingAvailability ? null : onAvailabilityChanged,
-                activeColor: DriverDesign.mint,
-                activeTrackColor: DriverDesign.mint.withValues(alpha: .45),
+                activeColor: Colors.white,
+                activeTrackColor: DriverDesign.success,
               ),
             ],
           ),
@@ -239,34 +335,44 @@ class _HomeView extends StatelessWidget {
         const SizedBox(height: 18),
         Container(
           decoration: BoxDecoration(
-            color: DriverDesign.hero,
-            borderRadius: BorderRadius.circular(28),
+            color: DriverDesign.navy,
+            borderRadius: BorderRadius.circular(24),
           ),
-          padding: const EdgeInsets.fromLTRB(12, 22, 12, 28),
+          padding: const EdgeInsets.all(20),
           child: Column(
             children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 38),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 4,
-                      offset: Offset(0, 4),
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(15),
                     ),
-                  ],
-                ),
-                child: Center(
-                  child: Text(
-                    'Ada Trip ${dashboard.assignmentCount} menunggu',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                    child: const Icon(Icons.route_rounded, color: Colors.white),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Assignment perjalanan',
+                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                        Text(
+                          '${dashboard.assignmentCount} tugas aktif',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
+                ],
               ),
               const SizedBox(height: 20),
               Row(
@@ -275,7 +381,7 @@ class _HomeView extends StatelessWidget {
                     child: _ActionButton(
                       label: 'Kelola Trip',
                       color: DriverDesign.mint,
-                      onPressed: onOpenTrips,
+                      onPressed: onOpenActiveTrips,
                     ),
                   ),
                   const SizedBox(width: 22),
@@ -283,73 +389,51 @@ class _HomeView extends StatelessWidget {
                     child: _ActionButton(
                       label: 'Riwayat Trip',
                       color: Colors.white,
-                      onPressed: onOpenTrips,
+                      onPressed: onOpenTripHistory,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 28),
-              _TripPreview(
-                count: dashboard.assignmentCount,
-                onTap: onOpenTrips,
-              ),
             ],
           ),
         ),
+        const SizedBox(height: 22),
+        const Text(
+          'Akses cepat',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: DriverDesign.ink,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAccess(
+                icon: Icons.groups_2_outlined,
+                label: 'Travel Group',
+                caption: 'Ajukan trip',
+                onTap: onOpenGroups,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickAccess(
+                icon: Icons.account_balance_wallet_outlined,
+                label: 'Poin',
+                caption: '${dashboard.availablePoints} tersedia',
+                onTap:
+                    () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const DriverWalletPage(),
+                      ),
+                    ),
+              ),
+            ),
+          ],
+        ),
       ],
-    ),
-  );
-}
-
-class _TripPreview extends StatelessWidget {
-  const _TripPreview({required this.count, required this.onTap});
-  final int count;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(16),
-    child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: DriverDesign.surface,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.landscape_outlined,
-              color: DriverDesign.primary,
-              size: 34,
-            ),
-          ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Assignment terbaru',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Buka untuk melihat detail trip',
-                  style: TextStyle(color: DriverDesign.muted),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: DriverDesign.muted),
-        ],
-      ),
     ),
   );
 }
@@ -371,19 +455,68 @@ class _ActionButton extends StatelessWidget {
       foregroundColor: DriverDesign.ink,
       elevation: 2,
       padding: const EdgeInsets.symmetric(vertical: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
   );
 }
 
-class _MessagesView extends StatelessWidget {
-  const _MessagesView();
+class _QuickAccess extends StatelessWidget {
+  const _QuickAccess({
+    required this.icon,
+    required this.label,
+    required this.caption,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final String caption;
+  final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => const _SimplePage(
-    title: 'Pesan',
-    subtitle: 'Belum ada pesan baru',
-    icon: Icons.chat_bubble_outline,
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(color: DriverDesign.border),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: DriverDesign.primary.withValues(alpha: .09),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, color: DriverDesign.primary),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                color: DriverDesign.ink,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: DriverDesign.muted, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 
@@ -395,41 +528,81 @@ class _ProfileView extends ConsumerWidget {
     padding: const EdgeInsets.fromLTRB(20, 50, 20, 24),
     children: [
       const Text(
-        'Profil',
+        'Akun saya',
         style: TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
+          fontSize: 26,
+          fontWeight: FontWeight.w900,
           color: DriverDesign.ink,
         ),
       ),
       const SizedBox(height: 24),
-      CircleAvatar(
-        radius: 42,
-        backgroundColor: DriverDesign.surface,
-        child: Text(
-          dashboard.user.name[0].toUpperCase(),
-          style: const TextStyle(fontSize: 30, color: DriverDesign.primary),
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: DriverDesign.navy,
+          borderRadius: BorderRadius.circular(24),
         ),
-      ),
-      const SizedBox(height: 12),
-      Center(
-        child: Text(
-          dashboard.user.name,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
-      ),
-      Center(
-        child: Text(
-          dashboard.user.email,
-          style: const TextStyle(color: DriverDesign.muted),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 34,
+              backgroundColor: Colors.white.withValues(alpha: .12),
+              child: Text(
+                dashboard.user.name[0].toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    dashboard.user.name,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    dashboard.user.email,
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    dashboard.verificationStatus == 'approved'
+                        ? 'Driver terverifikasi'
+                        : 'Verifikasi ${dashboard.verificationStatus}',
+                    style: const TextStyle(
+                      color: DriverDesign.mint,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
       const SizedBox(height: 28),
-      _ProfileTile(
-        label: 'Status verifikasi',
-        value: dashboard.verificationStatus,
+      const Text(
+        'Operasional',
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w900,
+          color: DriverDesign.ink,
+        ),
       ),
+      const SizedBox(height: 10),
       _ProfileTile(
+        icon: Icons.person_outline,
         label: 'Data pribadi',
         value: 'Nama, telepon, alamat, dan tanggal lahir',
         onTap:
@@ -440,6 +613,16 @@ class _ProfileView extends ConsumerWidget {
             ),
       ),
       _ProfileTile(
+        icon: Icons.groups_2_outlined,
+        label: 'Travel Group',
+        value: 'Ajukan trip dan pantau review admin',
+        onTap:
+            () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const DriverTravelGroupPage()),
+            ),
+      ),
+      _ProfileTile(
+        icon: Icons.account_balance_wallet_outlined,
         label: 'Poin & penarikan',
         value: '${dashboard.availablePoints} poin tersedia',
         onTap:
@@ -448,6 +631,7 @@ class _ProfileView extends ConsumerWidget {
             ),
       ),
       _ProfileTile(
+        icon: Icons.directions_car_outlined,
         label: 'Kendaraan & dokumen',
         value: 'Kelola data dan status verifikasi',
         onTap:
@@ -632,44 +816,34 @@ class _DriverProfileEditPageState extends ConsumerState<DriverProfileEditPage> {
 }
 
 class _ProfileTile extends StatelessWidget {
-  const _ProfileTile({required this.label, required this.value, this.onTap});
+  const _ProfileTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
+  final IconData icon;
   final String label;
   final String value;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Card(
     color: Colors.white,
+    margin: const EdgeInsets.only(bottom: 10),
     child: ListTile(
       onTap: onTap,
+      leading: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: DriverDesign.primary.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Icon(icon, color: DriverDesign.primary, size: 21),
+      ),
       title: Text(label),
       subtitle: Text(value),
       trailing: const Icon(Icons.chevron_right),
-    ),
-  );
-}
-
-class _SimplePage extends StatelessWidget {
-  const _SimplePage({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-  final String title, subtitle;
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 56, color: DriverDesign.primary),
-        const SizedBox(height: 16),
-        Text(
-          title,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Text(subtitle, style: const TextStyle(color: DriverDesign.muted)),
-      ],
     ),
   );
 }
@@ -696,8 +870,9 @@ class _BottomNav extends StatelessWidget {
         label: 'Trip',
       ),
       NavigationDestination(
-        icon: Icon(Icons.chat_bubble_outline),
-        label: 'Pesan',
+        icon: Icon(Icons.groups_2_outlined),
+        selectedIcon: Icon(Icons.groups_2),
+        label: 'Group',
       ),
       NavigationDestination(
         icon: Icon(Icons.person_outline),
@@ -707,10 +882,3 @@ class _BottomNav extends StatelessWidget {
     ],
   );
 }
-
-void _showUnavailable(BuildContext context) =>
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Pesan akan tersedia saat backend messaging aktif.'),
-      ),
-    );

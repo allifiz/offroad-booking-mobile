@@ -64,7 +64,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Jeep Merapi'), findsOneWidget);
-    expect(find.textContaining('AB 1234 CD • 4 penumpang'), findsOneWidget);
+    expect(find.text('AB 1234 CD'), findsOneWidget);
+    expect(find.text('4 penumpang'), findsOneWidget);
     expect(find.text('Ditolak'), findsOneWidget);
   });
 
@@ -81,10 +82,16 @@ void main() {
       find.widgetWithText(TextFormField, 'Nomor polisi'),
       'd 1234 xyz',
     );
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Kapasitas penumpang'),
-      '5',
+    final capacityField = find.widgetWithText(
+      TextFormField,
+      'Kapasitas penumpang',
     );
+    await tester.scrollUntilVisible(
+      capacityField,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(capacityField, '5');
     await tester.drag(find.byType(ListView), const Offset(0, -700));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Simpan kendaraan'));
@@ -108,9 +115,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('STNK perlu diunggah ulang.'), findsOneWidget);
+    expect(find.textContaining('STNK perlu diunggah ulang.'), findsOneWidget);
     expect(find.textContaining('Foto dokumen tidak terbaca.'), findsOneWidget);
-    expect(find.text('Unggah ulang'), findsOneWidget);
+    expect(find.text('Unggah dokumen pengganti'), findsOneWidget);
   });
 
   testWidgets('document metadata dialog owns its controller lifecycle', (
