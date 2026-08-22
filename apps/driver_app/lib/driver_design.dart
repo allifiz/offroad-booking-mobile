@@ -163,7 +163,7 @@ class _DriverShellState extends ConsumerState<DriverShell>
     final pages = [
       _HomeView(
         dashboard: widget.dashboard,
-        available: _available,
+        available: _available && availabilityEnabled,
         updatingAvailability: _updatingAvailability,
         availabilityEnabled: availabilityEnabled,
         onAvailabilityChanged: _updateAvailability,

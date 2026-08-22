@@ -529,3 +529,25 @@ from non-local builds.
 
 Next: manual Edge acceptance of rejected/suspended accounts and JPG/PDF opening,
 then review remaining driver UX gaps before declaring the driver MVP complete.
+
+## Driver browser acceptance and availability invariant — 2026-08-22
+
+- Automated browser acceptance ran against Flutter web on port 5200 and the
+  local Laravel API on port 8000 with Flutter accessibility semantics enabled.
+- Approved-driver login, dashboard, active/history server filters, Travel Group
+  detail (`2/2` leader + accepted driver), Profile navigation, vehicle detail,
+  and opening a real PNG storage URL in a new browser tab all passed without
+  page errors. All observed API requests returned successful responses.
+- Browser testing exposed a legacy-data edge case: a pending driver could still
+  have `status=available`, causing a disabled switch to appear ON with “ready”
+  copy. The UI now uses effective availability (approved + available), so a
+  pending account renders an unchecked disabled switch with approval guidance.
+- Added a backend invariant to Admin API verification: approved sets available,
+  rejected sets unavailable. A data-correction migration normalizes existing
+  non-approved/available profiles to unavailable; it was applied locally.
+- Re-tested a real pending account in a fresh browser session: it shows
+  **Menunggu verifikasi**, an unchecked disabled switch, and the correct
+  availability explanation.
+
+Next: create/identify rejected and suspended acceptance fixtures for their exact
+copy, then perform one final small-screen responsive pass and close Driver MVP.
