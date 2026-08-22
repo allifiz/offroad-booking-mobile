@@ -125,3 +125,17 @@ Do not use production data for normal development tests.
    database and confirm `document_number` and `expires_at` are not `NULL`.
 6. Attempt another registration using an existing document number and verify a
    clear validation error is returned without creating partial records/files.
+
+## Verification and document-opening checklist
+
+1. Login as pending, rejected, approved, and suspended driver accounts and
+   confirm each dashboard label describes the actual backend state.
+2. For pending/rejected/suspended accounts, verify the availability switch is
+   disabled and the explanation tells the driver what must happen next.
+3. For a rejected driver, verify the Admin rejection reason is visible.
+4. Open **Kendaraan & dokumen**, press **Buka dokumen** on a JPG and a PDF, and
+   verify Edge opens the Laravel storage URL in a new tab.
+5. Repeat document opening on Android local development and verify localhost is
+   normalized to the configured `10.0.2.2` API host.
+6. Build in release mode and verify the login email field is empty; debug local
+   builds may still prefill the documented development driver account.

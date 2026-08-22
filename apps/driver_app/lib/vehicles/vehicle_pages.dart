@@ -4,6 +4,7 @@ import 'package:api_client/api_client.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../driver_design.dart';
 import 'driver_vehicle.dart';
@@ -1057,6 +1058,15 @@ class _DocumentTile extends StatelessWidget {
                 style: const TextStyle(color: DriverDesign.muted, fontSize: 12),
               ),
             ),
+          if (document.fileUrl?.isNotEmpty == true)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: OutlinedButton.icon(
+                onPressed: () => _openDocument(context, document.fileUrl!),
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Buka dokumen'),
+              ),
+            ),
           if (document.rejectionReason?.isNotEmpty == true)
             Container(
               width: double.infinity,
@@ -1084,6 +1094,30 @@ class _DocumentTile extends StatelessWidget {
       ),
     ),
   );
+
+  Future<void> _openDocument(BuildContext context, String url) async {
+    final documentUri = Uri.parse(url);
+    final apiUri = Uri.parse(ApiConfig.fromDartDefines().baseUrl);
+    final localDocumentHost =
+        documentUri.host == '127.0.0.1' || documentUri.host == 'localhost';
+    final target =
+        localDocumentHost && apiUri.host != documentUri.host
+            ? documentUri.replace(
+              scheme: apiUri.scheme,
+              host: apiUri.host,
+              port: apiUri.hasPort ? apiUri.port : null,
+            )
+            : documentUri;
+    final opened = await launchUrl(
+      target,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Dokumen tidak dapat dibuka.')),
+      );
+    }
+  }
 }
 
 class _VerificationChip extends StatelessWidget {

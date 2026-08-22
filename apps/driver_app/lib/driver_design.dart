@@ -25,6 +25,30 @@ class DriverDesign {
   static const navy = Color(0xFF17243A);
 }
 
+String _verificationLabel(String status) => switch (status) {
+  'approved' => 'Driver terverifikasi',
+  'rejected' => 'Verifikasi ditolak',
+  'suspended' => 'Akun ditangguhkan',
+  'pending' => 'Menunggu verifikasi',
+  _ => 'Status belum tersedia',
+};
+
+Color _verificationColor(String status) => switch (status) {
+  'approved' => DriverDesign.success,
+  'rejected' || 'suspended' => const Color(0xFFC63D3D),
+  _ => DriverDesign.orange,
+};
+
+String _availabilityRestriction(DriverDashboard dashboard) {
+  if (dashboard.availabilityStatus == 'suspended') {
+    return 'Hubungi admin untuk mengaktifkan kembali akun.';
+  }
+  if (dashboard.verificationStatus == 'rejected') {
+    return 'Perbaiki data yang ditolak sebelum menerima trip.';
+  }
+  return 'Availability aktif setelah verifikasi admin disetujui.';
+}
+
 class DriverShell extends ConsumerStatefulWidget {
   const DriverShell({required this.dashboard, super.key});
   final DriverDashboard dashboard;
@@ -133,11 +157,15 @@ class _DriverShellState extends ConsumerState<DriverShell>
 
   @override
   Widget build(BuildContext context) {
+    final availabilityEnabled =
+        widget.dashboard.verificationStatus == 'approved' &&
+        widget.dashboard.availabilityStatus != 'suspended';
     final pages = [
       _HomeView(
         dashboard: widget.dashboard,
         available: _available,
         updatingAvailability: _updatingAvailability,
+        availabilityEnabled: availabilityEnabled,
         onAvailabilityChanged: _updateAvailability,
         onOpenActiveTrips: () => _openAssignments(AssignmentScope.active),
         onOpenTripHistory: () => _openAssignments(AssignmentScope.history),
@@ -166,6 +194,7 @@ class _HomeView extends StatelessWidget {
     required this.dashboard,
     required this.available,
     required this.updatingAvailability,
+    required this.availabilityEnabled,
     required this.onAvailabilityChanged,
     required this.onOpenActiveTrips,
     required this.onOpenTripHistory,
@@ -175,6 +204,7 @@ class _HomeView extends StatelessWidget {
   final DriverDashboard dashboard;
   final bool available;
   final bool updatingAvailability;
+  final bool availabilityEnabled;
   final ValueChanged<bool> onAvailabilityChanged;
   final VoidCallback onOpenActiveTrips;
   final VoidCallback onOpenTripHistory;
@@ -231,23 +261,17 @@ class _HomeView extends StatelessWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color:
-                      dashboard.verificationStatus == 'approved'
-                          ? const Color(0xFFE8F7F0)
-                          : const Color(0xFFFFF4DC),
+                  color: _verificationColor(
+                    dashboard.verificationStatus,
+                  ).withValues(alpha: .1),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  dashboard.verificationStatus == 'approved'
-                      ? 'Terverifikasi'
-                      : 'Menunggu verifikasi',
+                  _verificationLabel(dashboard.verificationStatus),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color:
-                        dashboard.verificationStatus == 'approved'
-                            ? DriverDesign.success
-                            : DriverDesign.orange,
+                    color: _verificationColor(dashboard.verificationStatus),
                   ),
                 ),
               ),
@@ -301,7 +325,9 @@ class _HomeView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      available
+                      dashboard.availabilityStatus == 'suspended'
+                          ? 'Akun driver ditangguhkan'
+                          : available
                           ? 'Siap menerima trip'
                           : 'Sedang tidak tersedia',
                       style: const TextStyle(
@@ -312,7 +338,9 @@ class _HomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      available
+                      !availabilityEnabled
+                          ? _availabilityRestriction(dashboard)
+                          : available
                           ? 'Admin dapat menugaskan perjalanan baru.'
                           : 'Aktifkan saat kamu siap menerima tugas.',
                       style: const TextStyle(
@@ -325,13 +353,34 @@ class _HomeView extends StatelessWidget {
               ),
               Switch(
                 value: available,
-                onChanged: updatingAvailability ? null : onAvailabilityChanged,
+                onChanged:
+                    updatingAvailability || !availabilityEnabled
+                        ? null
+                        : onAvailabilityChanged,
                 activeColor: Colors.white,
                 activeTrackColor: DriverDesign.success,
               ),
             ],
           ),
         ),
+        if (dashboard.verificationStatus == 'rejected' &&
+            dashboard.rejectionReason?.isNotEmpty == true) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFECEC),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              'Verifikasi ditolak: ${dashboard.rejectionReason}',
+              style: const TextStyle(
+                color: Color(0xFFC63D3D),
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 18),
         Container(
           decoration: BoxDecoration(
@@ -576,9 +625,9 @@ class _ProfileView extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    dashboard.verificationStatus == 'approved'
-                        ? 'Driver terverifikasi'
-                        : 'Verifikasi ${dashboard.verificationStatus}',
+                    dashboard.availabilityStatus == 'suspended'
+                        ? 'Akun ditangguhkan'
+                        : _verificationLabel(dashboard.verificationStatus),
                     style: const TextStyle(
                       color: DriverDesign.mint,
                       fontWeight: FontWeight.w800,

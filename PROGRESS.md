@@ -505,3 +505,27 @@ validated mobile step flow with date pickers and clearer document identities.
 Next: make rejected/suspended verification states and availability restrictions
 explicit, add document preview/open behavior, and remove seed login credentials
 from non-local builds.
+
+## Driver verification clarity and document opening — implemented 2026-08-22
+
+- Dashboard verification labels now distinguish approved, pending, and rejected
+  states; suspended availability is presented as an account suspension instead
+  of being mislabeled as an ordinary unavailable state.
+- Rejected drivers see the backend rejection reason prominently. Pending,
+  rejected, and suspended drivers receive contextual guidance explaining why
+  availability cannot be enabled, and the switch is disabled before an invalid
+  API request can be made.
+- Driver and vehicle document API payloads now include a `file_url`. Document
+  cards expose **Buka dokumen**, using the platform browser/viewer for images and
+  PDFs. Local Android host normalization keeps Laravel storage URLs reachable
+  when the API is configured through `10.0.2.2`.
+- Added `url_launcher` and generated platform registration for web/mobile/desktop.
+- The seeded `driver1@offroad.test` login value is now restricted to debug
+  development builds; release/staging/production login starts empty.
+- Removed the unrelated untracked `resources/views/public/time.ts` generated
+  file from the backend workspace as explicitly requested.
+- Verification passed: backend document-registration coverage, all 19 driver
+  tests, and clean driver `flutter analyze`.
+
+Next: manual Edge acceptance of rejected/suspended accounts and JPG/PDF opening,
+then review remaining driver UX gaps before declaring the driver MVP complete.

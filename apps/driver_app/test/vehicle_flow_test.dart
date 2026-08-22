@@ -12,6 +12,7 @@ void main() {
     id: 9,
     type: 'stnk',
     filePath: 'vehicles/documents/stnk.pdf',
+    fileUrl: 'http://127.0.0.1:8000/storage/vehicles/documents/stnk.pdf',
     documentNumber: 'STNK-001',
     expiresAt: null,
     verificationStatus: 'rejected',
@@ -45,6 +46,7 @@ void main() {
           'id': 9,
           'type': 'stnk',
           'file_path': 'stnk.pdf',
+          'file_url': 'http://localhost/storage/stnk.pdf',
           'verification_status': 'rejected',
         },
       ],
@@ -55,6 +57,7 @@ void main() {
 
     expect(parsed.plateNumber, 'AB 1234 CD');
     expect(parsed.documents.single.type, 'stnk');
+    expect(parsed.documents.single.fileUrl, contains('/storage/stnk.pdf'));
     expect(parsed.photos.single.type, 'front');
   });
 
@@ -118,6 +121,7 @@ void main() {
     expect(find.textContaining('STNK perlu diunggah ulang.'), findsOneWidget);
     expect(find.textContaining('Foto dokumen tidak terbaca.'), findsOneWidget);
     expect(find.text('Unggah dokumen pengganti'), findsOneWidget);
+    expect(find.text('Buka dokumen'), findsOneWidget);
   });
 
   testWidgets('document metadata dialog owns its controller lifecycle', (

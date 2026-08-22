@@ -66,6 +66,7 @@ class DriverDashboard {
     required this.assignmentCount,
     this.address,
     this.dateOfBirth,
+    this.rejectionReason,
   });
 
   final User user;
@@ -75,6 +76,7 @@ class DriverDashboard {
   final int assignmentCount;
   final String? address;
   final String? dateOfBirth;
+  final String? rejectionReason;
 }
 
 class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
@@ -228,6 +230,7 @@ class DriverSessionController extends AsyncNotifier<DriverDashboard?> {
       assignmentCount: (paginator['total'] as num?)?.toInt() ?? 0,
       address: profile['address']?.toString(),
       dateOfBirth: profile['date_of_birth']?.toString(),
+      rejectionReason: profile['rejection_reason']?.toString(),
     );
   }
 }
@@ -408,8 +411,20 @@ class DriverLoginPage extends ConsumerStatefulWidget {
 }
 
 class _DriverLoginPageState extends ConsumerState<DriverLoginPage> {
-  final emailController = TextEditingController(text: 'driver1@offroad.test');
+  late final TextEditingController emailController;
   final passwordController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final config = ApiConfig.fromDartDefines();
+    emailController = TextEditingController(
+      text:
+          kDebugMode && config.environment == ApiEnvironment.development
+              ? 'driver1@offroad.test'
+              : '',
+    );
+  }
 
   @override
   void dispose() {

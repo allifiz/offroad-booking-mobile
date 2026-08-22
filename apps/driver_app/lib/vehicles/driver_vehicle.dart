@@ -3,6 +3,7 @@ class VerificationDocument {
     required this.id,
     required this.type,
     required this.filePath,
+    this.fileUrl,
     required this.documentNumber,
     required this.expiresAt,
     required this.verificationStatus,
@@ -14,6 +15,7 @@ class VerificationDocument {
         id: _int(json['id']),
         type: json['type']?.toString() ?? 'document',
         filePath: json['file_path']?.toString() ?? '',
+        fileUrl: json['file_url']?.toString(),
         documentNumber: json['document_number']?.toString(),
         expiresAt: DateTime.tryParse(json['expires_at']?.toString() ?? ''),
         verificationStatus:
@@ -24,6 +26,7 @@ class VerificationDocument {
   final int id;
   final String type;
   final String filePath;
+  final String? fileUrl;
   final String? documentNumber;
   final DateTime? expiresAt;
   final String verificationStatus;
