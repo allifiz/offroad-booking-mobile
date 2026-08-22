@@ -10,19 +10,20 @@ import 'main.dart' show DriverDashboard, driverSessionProvider;
 import 'wallet/wallet_pages.dart';
 import 'vehicles/vehicle_pages.dart';
 import 'travel_groups/travel_group_pages.dart';
+import 'driver_ui.dart';
 
 class DriverDesign {
-  static const ink = Color(0xFF1B1E28);
-  static const primary = Color(0xFF0D6EFD);
-  static const hero = Color(0xFF5874FF);
-  static const orange = Color(0xFFFF7A18);
-  static const mint = Color(0xFF37FABF);
-  static const muted = Color(0xFF7D848D);
-  static const surface = Color(0xFFF7F7F9);
-  static const canvas = Color(0xFFF4F6FA);
-  static const border = Color(0xFFE5E9F0);
-  static const success = Color(0xFF138A60);
-  static const navy = Color(0xFF17243A);
+  static const ink = DriverPalette.ink;
+  static const primary = DriverPalette.primary;
+  static const hero = DriverPalette.primary;
+  static const orange = DriverPalette.orange;
+  static const mint = DriverPalette.mint;
+  static const muted = DriverPalette.muted;
+  static const surface = DriverPalette.surfaceMuted;
+  static const canvas = DriverPalette.canvas;
+  static const border = DriverPalette.border;
+  static const success = DriverPalette.success;
+  static const navy = DriverPalette.navy;
 }
 
 String _verificationLabel(String status) => switch (status) {
@@ -215,33 +216,26 @@ class _HomeView extends StatelessWidget {
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: onRefresh,
     child: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 36),
       children: [
         SafeArea(
           bottom: false,
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: DriverDesign.surface,
-                child: Text(
-                  dashboard.user.name.isEmpty
-                      ? '?'
-                      : dashboard.user.name[0].toUpperCase(),
-                  style: const TextStyle(
-                    color: DriverDesign.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
+              const DriverBrandMark(size: 48),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Selamat datang',
-                      style: TextStyle(color: DriverDesign.muted, fontSize: 12),
+                      'RUANG KERJA DRIVER',
+                      style: TextStyle(
+                        color: DriverDesign.primary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
                     ),
                     Text(
                       dashboard.user.name,
@@ -255,64 +249,41 @@ class _HomeView extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: _verificationColor(
-                    dashboard.verificationStatus,
-                  ).withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  _verificationLabel(dashboard.verificationStatus),
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: _verificationColor(dashboard.verificationStatus),
-                  ),
-                ),
+              DriverStatusBadge(
+                label: _verificationLabel(dashboard.verificationStatus),
+                color: _verificationColor(dashboard.verificationStatus),
+                icon:
+                    dashboard.verificationStatus == 'approved'
+                        ? Icons.verified_rounded
+                        : Icons.shield_outlined,
               ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-        const Text(
-          'Pusat operasional',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            color: DriverDesign.ink,
-            letterSpacing: -.5,
-          ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Kelola kesiapan, perjalanan, dan pengajuan group dari satu tempat.',
-          style: TextStyle(color: DriverDesign.muted, height: 1.45),
+        const DriverPageIntro(
+          eyebrow: 'Hari ini',
+          title: 'Pusat operasional',
+          subtitle:
+              'Atur kesiapan, perjalanan aktif, dan kebutuhan armada tanpa berpindah-pindah alur.',
         ),
         const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color:
-                available ? const Color(0xFFE8F7F0) : const Color(0xFFFFF4DC),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color:
-                  available ? const Color(0xFFBCE8D5) : const Color(0xFFFFDC96),
-            ),
-          ),
+        DriverSurface(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          color:
+              available ? DriverPalette.successSoft : DriverPalette.orangeSoft,
+          borderColor:
+              available
+                  ? DriverPalette.success.withValues(alpha: .22)
+                  : DriverPalette.orange.withValues(alpha: .25),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 46,
+                height: 46,
                 decoration: BoxDecoration(
                   color: available ? DriverDesign.success : DriverDesign.orange,
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(15),
                 ),
                 child: Icon(
                   available ? Icons.check_rounded : Icons.pause_rounded,
@@ -369,13 +340,16 @@ class _HomeView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFECEC),
-              borderRadius: BorderRadius.circular(16),
+              color: DriverPalette.dangerSoft,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: DriverPalette.danger.withValues(alpha: .16),
+              ),
             ),
             child: Text(
               'Verifikasi ditolak: ${dashboard.rejectionReason}',
               style: const TextStyle(
-                color: Color(0xFFC63D3D),
+                color: DriverPalette.danger,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -384,8 +358,19 @@ class _HomeView extends StatelessWidget {
         const SizedBox(height: 18),
         Container(
           decoration: BoxDecoration(
-            color: DriverDesign.navy,
-            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [DriverPalette.navyLight, DriverPalette.navy],
+            ),
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x2214233D),
+                blurRadius: 24,
+                offset: Offset(0, 12),
+              ),
+            ],
           ),
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -447,13 +432,9 @@ class _HomeView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        const Text(
-          'Akses cepat',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: DriverDesign.ink,
-          ),
+        const DriverSectionHeader(
+          title: 'Akses cepat',
+          subtitle: 'Fitur yang paling sering kamu gunakan',
         ),
         const SizedBox(height: 12),
         Row(
@@ -497,14 +478,14 @@ class _ActionButton extends StatelessWidget {
   final Color color;
   final VoidCallback onPressed;
   @override
-  Widget build(BuildContext context) => ElevatedButton(
+  Widget build(BuildContext context) => FilledButton(
     onPressed: onPressed,
-    style: ElevatedButton.styleFrom(
+    style: FilledButton.styleFrom(
       backgroundColor: color,
       foregroundColor: DriverDesign.ink,
-      elevation: 2,
+      elevation: 0,
       padding: const EdgeInsets.symmetric(vertical: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
   );
@@ -523,48 +504,39 @@ class _QuickAccess extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(20),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          border: Border.all(color: DriverDesign.border),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => DriverSurface(
+    onTap: onTap,
+    padding: const EdgeInsets.all(17),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: DriverDesign.primary.withValues(alpha: .09),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(icon, color: DriverDesign.primary),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                color: DriverDesign.ink,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              caption,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: DriverDesign.muted, fontSize: 12),
+            DriverIconBadge(icon),
+            const Spacer(),
+            const Icon(
+              Icons.north_east_rounded,
+              color: DriverPalette.muted,
+              size: 18,
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 14),
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            color: DriverDesign.ink,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          caption,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: DriverDesign.muted, fontSize: 12),
+        ),
+      ],
     ),
   );
 }
@@ -574,22 +546,28 @@ class _ProfileView extends ConsumerWidget {
   final DriverDashboard dashboard;
   @override
   Widget build(BuildContext context, WidgetRef ref) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 50, 20, 24),
+    padding: const EdgeInsets.fromLTRB(20, 48, 20, 32),
     children: [
-      const Text(
-        'Akun saya',
-        style: TextStyle(
-          fontSize: 26,
-          fontWeight: FontWeight.w900,
-          color: DriverDesign.ink,
-        ),
+      const DriverPageIntro(
+        eyebrow: 'Profil',
+        title: 'Akun & operasional',
+        subtitle: 'Kelola identitas, armada, dokumen, dan hasil kerja kamu.',
       ),
       const SizedBox(height: 24),
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: DriverDesign.navy,
-          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            colors: [DriverPalette.navyLight, DriverPalette.navy],
+          ),
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2214233D),
+              blurRadius: 24,
+              offset: Offset(0, 12),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -641,13 +619,9 @@ class _ProfileView extends ConsumerWidget {
         ),
       ),
       const SizedBox(height: 28),
-      const Text(
-        'Operasional',
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w900,
-          color: DriverDesign.ink,
-        ),
+      const DriverSectionHeader(
+        title: 'Operasional',
+        subtitle: 'Semua pengaturan akun driver',
       ),
       const SizedBox(height: 10),
       _ProfileTile(
@@ -772,6 +746,13 @@ class _DriverProfileEditPageState extends ConsumerState<DriverProfileEditPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const DriverPageIntro(
+            eyebrow: 'Data pribadi',
+            title: 'Perbarui profil',
+            subtitle:
+                'Pastikan identitas dan kontak selalu sesuai agar admin mudah menghubungi kamu.',
+          ),
+          const SizedBox(height: 20),
           TextFormField(
             controller: _name,
             decoration: const InputDecoration(labelText: 'Nama lengkap'),
@@ -800,21 +781,26 @@ class _DriverProfileEditPageState extends ConsumerState<DriverProfileEditPage> {
             decoration: const InputDecoration(labelText: 'Alamat'),
           ),
           const SizedBox(height: 12),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Tanggal lahir'),
-            subtitle: Text(
-              _dateOfBirth == null
-                  ? 'Belum diisi'
-                  : _dateOfBirth!.toIso8601String().split('T').first,
+          OutlinedButton.icon(
+            onPressed: _pickDate,
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _dateOfBirth == null
+                    ? 'Pilih tanggal lahir'
+                    : 'Tanggal lahir: ${_dateOfBirth!.toIso8601String().split('T').first}',
+              ),
             ),
-            trailing: const Icon(Icons.calendar_month_outlined),
-            onTap: _pickDate,
           ),
           const SizedBox(height: 24),
-          FilledButton(
+          FilledButton.icon(
             onPressed: _saving ? null : _save,
-            child:
+            icon:
+                _saving
+                    ? const SizedBox.shrink()
+                    : const Icon(Icons.save_outlined),
+            label:
                 _saving
                     ? const SizedBox.square(
                       dimension: 20,
@@ -876,23 +862,33 @@ class _ProfileTile extends StatelessWidget {
   final String value;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 10),
-    child: ListTile(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DriverSurface(
       onTap: onTap,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: DriverDesign.primary.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(13),
-        ),
-        child: Icon(icon, color: DriverDesign.primary, size: 21),
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          DriverIconBadge(icon),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 3),
+                Text(value, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 15,
+            color: DriverPalette.muted,
+          ),
+        ],
       ),
-      title: Text(label),
-      subtitle: Text(value),
-      trailing: const Icon(Icons.chevron_right),
     ),
   );
 }
@@ -902,32 +898,83 @@ class _BottomNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
   @override
-  Widget build(BuildContext context) => NavigationBar(
-    selectedIndex: index,
-    onDestinationSelected: onChanged,
-    backgroundColor: Colors.white,
-    indicatorColor: DriverDesign.primary.withValues(alpha: .12),
-    destinations: const [
-      NavigationDestination(
-        icon: Icon(Icons.home_outlined),
-        selectedIcon: Icon(Icons.home),
-        label: 'Home',
+  Widget build(BuildContext context) {
+    const items = [
+      (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Home'),
+      (Icons.route_outlined, Icons.route_rounded, 'Trip'),
+      (Icons.groups_2_outlined, Icons.groups_2_rounded, 'Group'),
+      (Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
+    ];
+    return Container(
+      decoration: const BoxDecoration(
+        color: DriverPalette.surface,
+        border: Border(top: BorderSide(color: DriverPalette.border)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x1214233D),
+            blurRadius: 24,
+            offset: Offset(0, -8),
+          ),
+        ],
       ),
-      NavigationDestination(
-        icon: Icon(Icons.calendar_month_outlined),
-        selectedIcon: Icon(Icons.calendar_month),
-        label: 'Trip',
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
+          child: Row(
+            children: List.generate(items.length, (itemIndex) {
+              final item = items[itemIndex];
+              final selected = itemIndex == index;
+              return Expanded(
+                child: Semantics(
+                  selected: selected,
+                  button: true,
+                  label: '${item.$3} Tab ${itemIndex + 1} of ${items.length}',
+                  child: InkWell(
+                    onTap: () => onChanged(itemIndex),
+                    borderRadius: BorderRadius.circular(18),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color:
+                            selected ? DriverPalette.sky : Colors.transparent,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            selected ? item.$2 : item.$1,
+                            color:
+                                selected
+                                    ? DriverPalette.primary
+                                    : DriverPalette.muted,
+                            size: 22,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            item.$3,
+                            style: TextStyle(
+                              color:
+                                  selected
+                                      ? DriverPalette.primary
+                                      : DriverPalette.muted,
+                              fontSize: 11,
+                              fontWeight:
+                                  selected ? FontWeight.w900 : FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
       ),
-      NavigationDestination(
-        icon: Icon(Icons.groups_2_outlined),
-        selectedIcon: Icon(Icons.groups_2),
-        label: 'Group',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.person_outline),
-        selectedIcon: Icon(Icons.person),
-        label: 'Profil',
-      ),
-    ],
-  );
+    );
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'assignment_repository.dart';
 import 'driver_assignment.dart';
+import '../driver_ui.dart';
 
 final assignmentRepositoryProvider = Provider<AssignmentRepository>(
   (_) => throw UnimplementedError('AssignmentRepository must be overridden'),
@@ -86,28 +87,69 @@ class _AssignmentListPageState extends ConsumerState<AssignmentListPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Perjalanan saya')),
+    appBar: AppBar(title: const Text('Perjalanan')),
     body: Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-          child: SegmentedButton<AssignmentScope>(
-            segments: const [
-              ButtonSegment(
-                value: AssignmentScope.active,
-                label: Text('Aktif'),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const DriverPageIntro(
+                eyebrow: 'Assignment',
+                title: 'Jalur kerja kamu',
+                subtitle:
+                    'Fokus pada tugas aktif atau buka kembali perjalanan yang sudah selesai.',
               ),
-              ButtonSegment(
-                value: AssignmentScope.history,
-                label: Text('Riwayat'),
+              const SizedBox(height: 18),
+              SegmentedButton<AssignmentScope>(
+                style: ButtonStyle(
+                  minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
+                  shape: WidgetStatePropertyAll(
+                    RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  side: const WidgetStatePropertyAll(
+                    BorderSide(color: DriverPalette.border),
+                  ),
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) =>
+                        states.contains(WidgetState.selected)
+                            ? DriverPalette.navy
+                            : DriverPalette.surface,
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (states) =>
+                        states.contains(WidgetState.selected)
+                            ? Colors.white
+                            : DriverPalette.muted,
+                  ),
+                ),
+                segments: const [
+                  ButtonSegment(
+                    value: AssignmentScope.active,
+                    icon: Icon(Icons.bolt_rounded, size: 17),
+                    label: Text('Aktif'),
+                  ),
+                  ButtonSegment(
+                    value: AssignmentScope.history,
+                    icon: Icon(Icons.history_rounded, size: 17),
+                    label: Text('Riwayat'),
+                  ),
+                  ButtonSegment(
+                    value: AssignmentScope.all,
+                    icon: Icon(Icons.grid_view_rounded, size: 17),
+                    label: Text('Semua'),
+                  ),
+                ],
+                selected: {_scope},
+                onSelectionChanged: (values) {
+                  setState(() => _scope = values.single);
+                  _refresh();
+                },
               ),
-              ButtonSegment(value: AssignmentScope.all, label: Text('Semua')),
             ],
-            selected: {_scope},
-            onSelectionChanged: (values) {
-              setState(() => _scope = values.single);
-              _refresh();
-            },
           ),
         ),
         Expanded(child: _body()),
@@ -116,7 +158,9 @@ class _AssignmentListPageState extends ConsumerState<AssignmentListPage> {
   );
 
   Widget _body() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) {
+      return const DriverLoadingView(label: 'Menyiapkan perjalanan...');
+    }
     if (_error != null) {
       return _MessageState(
         icon: Icons.cloud_off_outlined,
@@ -342,13 +386,15 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Detail assignment')),
+    appBar: AppBar(title: const Text('Detail perjalanan')),
     body: _body(),
     bottomNavigationBar: _actions(),
   );
 
   Widget _body() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) {
+      return const DriverLoadingView(label: 'Membuka detail perjalanan...');
+    }
     if (_error != null) {
       return _MessageState(
         icon: Icons.cloud_off_outlined,
@@ -366,17 +412,32 @@ class _AssignmentDetailPageState extends ConsumerState<AssignmentDetailPage> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: const Color(0xFF17243A),
-              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [DriverPalette.navyLight, DriverPalette.navy],
+              ),
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x2214233D),
+                  blurRadius: 24,
+                  offset: Offset(0, 12),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.route_rounded, color: Colors.white),
+                    const DriverIconBadge(
+                      Icons.route_rounded,
+                      color: DriverPalette.mint,
+                      backgroundColor: Color(0x1FFFFFFF),
+                    ),
                     const Spacer(),
-                    _StatusChip(status: item.status),
+                    _StatusChip(status: item.status, dark: true),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -519,37 +580,24 @@ class _DetailSection extends StatelessWidget {
   final IconData icon;
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEAF2FF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: const Color(0xFF0D6EFD), size: 20),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          ...children,
-        ],
-      ),
+  Widget build(BuildContext context) => DriverSurface(
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            DriverIconBadge(icon, size: 40),
+            const SizedBox(width: 12),
+            Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        ...children,
+      ],
     ),
   );
 }
@@ -560,92 +608,90 @@ class _AssignmentCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: InkWell(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: DriverSurface(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    assignment.packageName,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-                _StatusChip(status: assignment.status),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  size: 18,
-                  color: Color(0xFF7D848D),
-                ),
-                const SizedBox(width: 8),
-                Text(_date(assignment.tourDate)),
-                const SizedBox(width: 18),
-                const Icon(
-                  Icons.directions_car_outlined,
-                  size: 18,
-                  color: Color(0xFF7D848D),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    assignment.vehicleName,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text(
-                  assignment.bookingCode,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  assignment.packageName,
                   style: const TextStyle(
-                    color: Color(0xFF7D848D),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-                const Spacer(),
-                const Text(
-                  'Lihat detail',
-                  style: TextStyle(
-                    color: Color(0xFF0D6EFD),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                  ),
+              ),
+              _StatusChip(status: assignment.status),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Icon(
+                Icons.calendar_month_outlined,
+                size: 18,
+                color: Color(0xFF7D848D),
+              ),
+              const SizedBox(width: 8),
+              Text(_date(assignment.tourDate)),
+              const SizedBox(width: 18),
+              const Icon(
+                Icons.directions_car_outlined,
+                size: 18,
+                color: Color(0xFF7D848D),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  assignment.vehicleName,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 18,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text(
+                assignment.bookingCode,
+                style: const TextStyle(
+                  color: Color(0xFF7D848D),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              const Text(
+                'Lihat detail',
+                style: TextStyle(
                   color: Color(0xFF0D6EFD),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: Color(0xFF0D6EFD),
+              ),
+            ],
+          ),
+        ],
       ),
     ),
   );
 }
 
 class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
+  const _StatusChip({required this.status, this.dark = false});
   final DriverAssignmentStatus status;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -656,21 +702,17 @@ class _StatusChip extends StatelessWidget {
       DriverAssignmentStatus.cancelled => const Color(0xFFC63D3D),
       DriverAssignmentStatus.unknown => const Color(0xFF7D848D),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .1),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        _statusLabel(status),
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w800,
-          fontSize: 11,
-        ),
-      ),
-    );
+    final displayColor =
+        !dark
+            ? color
+            : switch (status) {
+              DriverAssignmentStatus.accepted => DriverPalette.mint,
+              DriverAssignmentStatus.offered => const Color(0xFFFFC27A),
+              DriverAssignmentStatus.rejected ||
+              DriverAssignmentStatus.cancelled => const Color(0xFFFFA9A9),
+              DriverAssignmentStatus.unknown => Colors.white70,
+            };
+    return DriverStatusBadge(label: _statusLabel(status), color: displayColor);
   }
 }
 
@@ -712,14 +754,22 @@ class _ScrollableEmptyState extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     physics: const AlwaysScrollableScrollPhysics(),
     children: [
-      const SizedBox(height: 180),
-      const Icon(Icons.assignment_outlined, size: 48),
-      const SizedBox(height: 12),
-      Text(switch (scope) {
-        AssignmentScope.active => 'Tidak ada assignment aktif.',
-        AssignmentScope.history => 'Belum ada riwayat perjalanan.',
-        AssignmentScope.all => 'Belum ada assignment.',
-      }, textAlign: TextAlign.center),
+      const SizedBox(height: 90),
+      DriverMessageState(
+        icon: Icons.route_outlined,
+        title: switch (scope) {
+          AssignmentScope.active => 'Tidak ada trip aktif',
+          AssignmentScope.history => 'Riwayat masih kosong',
+          AssignmentScope.all => 'Belum ada assignment',
+        },
+        message: switch (scope) {
+          AssignmentScope.active => 'Trip baru dari admin akan muncul di sini.',
+          AssignmentScope.history =>
+            'Perjalanan yang selesai atau dibatalkan akan tersimpan di sini.',
+          AssignmentScope.all =>
+            'Seluruh assignment kamu akan tampil di halaman ini.',
+        },
+      ),
     ],
   );
 }
@@ -737,20 +787,12 @@ class _MessageState extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 48),
-          const SizedBox(height: 12),
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: onPressed, child: Text(buttonLabel)),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => DriverMessageState(
+    icon: icon,
+    title: 'Perjalanan belum dapat dimuat',
+    message: message,
+    actionLabel: buttonLabel,
+    onAction: onPressed,
   );
 }
 

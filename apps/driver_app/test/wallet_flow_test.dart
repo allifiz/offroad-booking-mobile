@@ -52,6 +52,11 @@ void main() {
 
     expect(find.text('1200 poin'), findsOneWidget);
     expect(find.text('Rp 1.200.000'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Trip selesai'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Trip selesai'), findsOneWidget);
   });
 
@@ -62,18 +67,30 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    Future<void> reveal(String label) async {
+      await tester.scrollUntilVisible(
+        find.widgetWithText(TextFormField, label),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+
+    await reveal('Nama bank');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Nama bank'),
       'Mandiri',
     );
+    await reveal('Nomor rekening');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Nomor rekening'),
       '1234567890',
     );
+    await reveal('Nama pemilik rekening');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Nama pemilik rekening'),
       'Driver Test',
     );
+    await reveal('Jumlah poin');
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Jumlah poin'),
       '250',

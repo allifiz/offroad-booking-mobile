@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../driver_design.dart';
+import '../driver_ui.dart';
 import 'driver_vehicle.dart';
 import 'vehicle_repository.dart';
 
@@ -58,19 +59,18 @@ class _VehicleListPageState extends ConsumerState<VehicleListPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: DriverDesign.surface,
-    appBar: AppBar(
-      title: const Text('Kendaraan & Dokumen'),
-      backgroundColor: DriverDesign.surface,
-    ),
+    appBar: AppBar(title: const Text('Kendaraan & Dokumen')),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _openCreate,
-      icon: const Icon(Icons.add),
+      backgroundColor: DriverPalette.navy,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      icon: const Icon(Icons.add_rounded),
       label: const Text('Tambah kendaraan'),
     ),
     body:
         _loading && _vehicles.isEmpty
-            ? const Center(child: CircularProgressIndicator())
+            ? const DriverLoadingView(label: 'Menyiapkan armada...')
             : _error != null && _vehicles.isEmpty
             ? _ErrorState(error: _error!, onRetry: _refresh)
             : RefreshIndicator(
@@ -78,25 +78,35 @@ class _VehicleListPageState extends ConsumerState<VehicleListPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
                 children: [
+                  const DriverPageIntro(
+                    eyebrow: 'Armada',
+                    title: 'Kendaraan & dokumen',
+                    subtitle:
+                        'Jaga seluruh data armada tetap lengkap agar siap dipilih untuk perjalanan.',
+                  ),
+                  const SizedBox(height: 18),
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: DriverDesign.navy,
-                      borderRadius: BorderRadius.circular(24),
+                      gradient: const LinearGradient(
+                        colors: [DriverPalette.navyLight, DriverPalette.navy],
+                      ),
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x2214233D),
+                          blurRadius: 24,
+                          offset: Offset(0, 12),
+                        ),
+                      ],
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .1),
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: const Icon(
-                            Icons.garage_outlined,
-                            color: Colors.white,
-                          ),
+                        const DriverIconBadge(
+                          Icons.garage_rounded,
+                          color: DriverPalette.mint,
+                          backgroundColor: Color(0x1FFFFFFF),
+                          size: 48,
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -267,27 +277,24 @@ class _VehicleFormPageState extends ConsumerState<VehicleFormPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            widget.vehicle == null
-                ? 'Daftarkan armada'
-                : 'Perbarui data armada',
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: DriverDesign.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Isi data sesuai dokumen resmi kendaraan agar proses verifikasi lebih cepat.',
-            style: TextStyle(color: DriverDesign.muted, height: 1.45),
+          DriverPageIntro(
+            eyebrow: widget.vehicle == null ? 'Armada baru' : 'Perbarui armada',
+            title:
+                widget.vehicle == null
+                    ? 'Daftarkan kendaraan'
+                    : 'Perbarui data kendaraan',
+            subtitle:
+                'Isi data sesuai dokumen resmi agar proses verifikasi admin lebih cepat.',
           ),
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF4DC),
-              borderRadius: BorderRadius.circular(16),
+              color: DriverPalette.orangeSoft,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: DriverPalette.orange.withValues(alpha: .2),
+              ),
             ),
             child: const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,10 +453,8 @@ class _VehicleDetailPageState extends ConsumerState<VehicleDetailPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: DriverDesign.surface,
     appBar: AppBar(
       title: const Text('Detail Kendaraan'),
-      backgroundColor: DriverDesign.surface,
       actions: [
         if (_vehicle != null)
           IconButton(
@@ -467,7 +472,7 @@ class _VehicleDetailPageState extends ConsumerState<VehicleDetailPage> {
     ),
     body:
         _loading && _vehicle == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const DriverLoadingView(label: 'Membuka detail kendaraan...')
             : _error != null && _vehicle == null
             ? _ErrorState(error: _error!, onRetry: _load)
             : RefreshIndicator(
@@ -853,81 +858,66 @@ class _VehicleCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 12),
-    child: InkWell(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: DriverSurface(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: DriverDesign.primary.withValues(alpha: .09),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(
-                    Icons.directions_car_outlined,
-                    color: DriverDesign.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        vehicle.name,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const DriverIconBadge(Icons.directions_car_outlined, size: 46),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      vehicle.name,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        vehicle.plateNumber,
-                        style: const TextStyle(
-                          color: DriverDesign.muted,
-                          fontWeight: FontWeight.w700,
-                        ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      vehicle.plateNumber,
+                      style: const TextStyle(
+                        color: DriverDesign.muted,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                _VerificationChip(vehicle.verificationStatus),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const Icon(
-                  Icons.people_outline,
-                  size: 17,
-                  color: DriverDesign.muted,
-                ),
-                const SizedBox(width: 6),
-                Text('${vehicle.capacity} penumpang'),
-                const SizedBox(width: 16),
-                const Icon(
-                  Icons.description_outlined,
-                  size: 17,
-                  color: DriverDesign.muted,
-                ),
-                const SizedBox(width: 6),
-                Text('${vehicle.documents.length} dokumen'),
-                const Spacer(),
-                const Icon(Icons.chevron_right, color: DriverDesign.primary),
-              ],
-            ),
-          ],
-        ),
+              ),
+              _VerificationChip(vehicle.verificationStatus),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Icon(
+                Icons.people_outline,
+                size: 17,
+                color: DriverDesign.muted,
+              ),
+              const SizedBox(width: 6),
+              Text('${vehicle.capacity} penumpang'),
+              const SizedBox(width: 16),
+              const Icon(
+                Icons.description_outlined,
+                size: 17,
+                color: DriverDesign.muted,
+              ),
+              const SizedBox(width: 6),
+              Text('${vehicle.documents.length} dokumen'),
+              const Spacer(),
+              const Icon(Icons.chevron_right, color: DriverDesign.primary),
+            ],
+          ),
+        ],
       ),
     ),
   );
@@ -941,8 +931,17 @@ class _VehicleHeader extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      color: DriverDesign.navy,
-      borderRadius: BorderRadius.circular(22),
+      gradient: const LinearGradient(
+        colors: [DriverPalette.navyLight, DriverPalette.navy],
+      ),
+      borderRadius: BorderRadius.circular(28),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x2214233D),
+          blurRadius: 24,
+          offset: Offset(0, 12),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -959,7 +958,7 @@ class _VehicleHeader extends StatelessWidget {
                 ),
               ),
             ),
-            _VerificationChip(vehicle.verificationStatus),
+            _VerificationChip(vehicle.verificationStatus, dark: true),
           ],
         ),
         const SizedBox(height: 10),
@@ -982,13 +981,13 @@ class _VehicleHeader extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFECEC),
-              borderRadius: BorderRadius.circular(14),
+              color: DriverPalette.dangerSoft,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
               'Perlu diperbaiki: ${vehicle.rejectionReason!}',
               style: const TextStyle(
-                color: Color(0xFFC63D3D),
+                color: DriverPalette.danger,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1005,28 +1004,16 @@ class _DocumentTile extends StatelessWidget {
   final VoidCallback? onReupload;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 10),
-    child: Padding(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DriverSurface(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: DriverDesign.surface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.description_outlined,
-                  color: DriverDesign.primary,
-                ),
-              ),
+              const DriverIconBadge(Icons.description_outlined, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -1073,12 +1060,15 @@ class _DocumentTile extends StatelessWidget {
               margin: const EdgeInsets.only(top: 12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFECEC),
-                borderRadius: BorderRadius.circular(12),
+                color: DriverPalette.dangerSoft,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
                 document.rejectionReason!,
-                style: const TextStyle(color: Color(0xFFC63D3D), fontSize: 12),
+                style: const TextStyle(
+                  color: DriverPalette.danger,
+                  fontSize: 12,
+                ),
               ),
             ),
           if (onReupload != null)
@@ -1121,8 +1111,9 @@ class _DocumentTile extends StatelessWidget {
 }
 
 class _VerificationChip extends StatelessWidget {
-  const _VerificationChip(this.status);
+  const _VerificationChip(this.status, {this.dark = false});
   final String status;
+  final bool dark;
 
   @override
   Widget build(BuildContext context) {
@@ -1131,21 +1122,13 @@ class _VerificationChip extends StatelessWidget {
       'rejected' => ('Ditolak', const Color(0xFFC63D3D)),
       _ => ('Menunggu', const Color(0xFFE58A00)),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .1),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
+    if (!dark) return DriverStatusBadge(label: label, color: color);
+    final darkColor = switch (status) {
+      'approved' => DriverPalette.mint,
+      'rejected' => const Color(0xFFFFA9A9),
+      _ => const Color(0xFFFFC27A),
+    };
+    return DriverStatusBadge(label: label, color: darkColor);
   }
 }
 
@@ -1155,24 +1138,8 @@ class _SectionTitle extends StatelessWidget {
   final String? subtitle;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          text,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-        ),
-        if (subtitle != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(
-              subtitle!,
-              style: const TextStyle(color: DriverDesign.muted, fontSize: 12),
-            ),
-          ),
-      ],
-    ),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DriverSectionHeader(title: text, subtitle: subtitle),
   );
 }
 
@@ -1180,11 +1147,15 @@ class _EmptyCard extends StatelessWidget {
   const _EmptyCard(this.text);
   final String text;
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Text(text, style: const TextStyle(color: DriverDesign.muted)),
+  Widget build(BuildContext context) => DriverSurface(
+    child: Row(
+      children: [
+        const DriverIconBadge(Icons.inbox_outlined),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+      ],
     ),
   );
 }
@@ -1194,15 +1165,12 @@ class _ErrorState extends StatelessWidget {
   final Object error;
   final Future<void> Function() onRetry;
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(_errorMessage(error)),
-        const SizedBox(height: 12),
-        FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
-      ],
-    ),
+  Widget build(BuildContext context) => DriverMessageState(
+    icon: Icons.cloud_off_rounded,
+    title: 'Armada belum dapat dimuat',
+    message: _errorMessage(error),
+    actionLabel: 'Coba lagi',
+    onAction: onRetry,
   );
 }
 

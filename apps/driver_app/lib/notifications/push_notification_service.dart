@@ -17,7 +17,9 @@ class PushNotificationService {
   StreamSubscription<String>? _tokenRefreshSubscription;
 
   Future<void> initializeNotifications() async {
-    const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const settings = InitializationSettings(android: androidSettings);
     await _localNotifications.initialize(settings);
 

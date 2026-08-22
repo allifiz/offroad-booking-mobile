@@ -146,3 +146,24 @@ suspended states also passed at 390×844 with no horizontal overflow or Flutter
 error overlay. The temporary rejected/suspended fixture was restored afterward.
 The automation runtime is Chromium, so repeat the same short smoke test with
 `flutter run -d edge` only when exact Edge-specific validation is required.
+
+## Driver UI/UX regression checklist
+
+1. Check login at mobile width and Edge desktop width; the desktop portal must
+   stay centered and the mobile form must not require horizontal scrolling.
+2. Open registration and move backward/forward through all four stages. Confirm
+   progress, selected files, and entered values remain understandable.
+3. Login and visit Home, Trip, Group, and Profile from the custom bottom nav.
+   The selected destination must remain obvious and all four items stay visible.
+4. Open an assignment, Travel Group detail, wallet/withdrawal, vehicle list,
+   vehicle detail, document actions, and profile edit. Confirm status badges are
+   readable on both white and navy surfaces and primary actions are unambiguous.
+5. Repeat at approximately 390×844 and 1440×900. Confirm no clipped controls,
+   horizontal overflow, blank page, or Flutter error overlay.
+6. Install a fresh Android build and verify the launcher label and route-mark
+   icon show as **Offroad Driver**, not the default Flutter identity.
+
+Automated result (2026-08-23): all 19 driver tests and `flutter analyze` passed;
+web release and Android debug APK builds completed successfully. Browser visual
+QA passed at 390×844 and 1440×900 without an error overlay or horizontal
+overflow across the representative screens listed above.

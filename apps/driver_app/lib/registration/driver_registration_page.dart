@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../driver_design.dart';
+import '../driver_ui.dart';
 import 'driver_registration_repository.dart';
 
 final driverRegistrationRepositoryProvider = Provider<
@@ -11,6 +12,63 @@ final driverRegistrationRepositoryProvider = Provider<
 >(
   (_) => throw UnimplementedError('Registration repository must be overridden'),
 );
+
+class _ProgressHeader extends StatelessWidget {
+  const _ProgressHeader({
+    required this.currentStep,
+    required this.onBackToStep,
+  });
+
+  final int currentStep;
+  final ValueChanged<int> onBackToStep;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: List.generate(4, (index) {
+      const labels = [
+        'Data akun',
+        'Identitas driver',
+        'Dokumen driver',
+        'Kendaraan awal',
+      ];
+      final active = index <= currentStep;
+      final complete = index < currentStep;
+      return Expanded(
+        child: Padding(
+          padding: EdgeInsets.only(right: index == 3 ? 0 : 7),
+          child: InkWell(
+            onTap: complete ? () => onBackToStep(index) : null,
+            borderRadius: BorderRadius.circular(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color:
+                        active ? DriverPalette.primary : DriverPalette.border,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                const SizedBox(height: 7),
+                Text(
+                  labels[index],
+                  maxLines: 2,
+                  style: TextStyle(
+                    color: active ? DriverPalette.primary : DriverPalette.muted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }),
+  );
+}
 
 class DriverRegistrationPage extends ConsumerStatefulWidget {
   const DriverRegistrationPage({super.key});
@@ -49,181 +107,234 @@ class _DriverRegistrationPageState
     appBar: AppBar(title: const Text('Daftar sebagai driver')),
     body: Form(
       key: _formKey,
-      child: Stepper(
-        currentStep: _currentStep,
-        onStepTapped: (value) {
-          if (value < _currentStep) setState(() => _currentStep = value);
-        },
-        controlsBuilder:
-            (context, details) => Padding(
-              padding: const EdgeInsets.only(top: 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _saving ? null : _continue,
-                      child:
-                          _saving
-                              ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                              : Text(
-                                _currentStep == 3
-                                    ? 'Kirim registrasi'
-                                    : 'Lanjutkan',
-                              ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 36),
+        children: [
+          const DriverPageIntro(
+            eyebrow: 'Onboarding driver',
+            title: 'Bangun profil operasional',
+            subtitle:
+                'Lengkapi empat tahap berikut. Data kamu tetap tersimpan saat kembali ke tahap sebelumnya.',
+          ),
+          const SizedBox(height: 22),
+          _ProgressHeader(
+            currentStep: _currentStep,
+            onBackToStep: (step) {
+              if (step < _currentStep) setState(() => _currentStep = step);
+            },
+          ),
+          const SizedBox(height: 18),
+          DriverSurface(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    DriverIconBadge(_stepIcon(_currentStep)),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _stepTitle(_currentStep),
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _stepSubtitle(_currentStep),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (_currentStep > 0) ...[
-                    const SizedBox(width: 10),
-                    OutlinedButton(
-                      onPressed:
-                          _saving ? null : () => setState(() => _currentStep--),
-                      child: const Text('Kembali'),
+                    Text(
+                      '${_currentStep + 1}/4',
+                      style: const TextStyle(
+                        color: DriverPalette.primary,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ],
-                ],
-              ),
-            ),
-        steps: [
-          Step(
-            title: const Text('Data akun'),
-            subtitle: const Text('Informasi masuk dan kontak'),
-            isActive: _currentStep >= 0,
-            state: _stepState(0),
-            content: Column(
-              children: [
-                _field(0, 'Nama lengkap'),
-                _field(1, 'Email', keyboardType: TextInputType.emailAddress),
-                _field(2, 'Nomor telepon', keyboardType: TextInputType.phone),
-                _field(
-                  3,
-                  'Password',
-                  obscure: !_showPassword,
-                  suffix: IconButton(
-                    onPressed:
-                        () => setState(() => _showPassword = !_showPassword),
-                    icon: Icon(
-                      _showPassword ? Icons.visibility_off : Icons.visibility,
-                    ),
-                  ),
                 ),
-                _field(
-                  4,
-                  'Konfirmasi password',
-                  obscure: !_showPasswordConfirmation,
-                  suffix: IconButton(
-                    onPressed:
-                        () => setState(
-                          () =>
-                              _showPasswordConfirmation =
-                                  !_showPasswordConfirmation,
-                        ),
-                    icon: Icon(
-                      _showPasswordConfirmation
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Step(
-            title: const Text('Identitas driver'),
-            subtitle: const Text('KTP dan data pribadi'),
-            isActive: _currentStep >= 1,
-            state: _stepState(1),
-            content: Column(
-              children: [
-                _field(5, 'Nomor KTP/NIK'),
-                _field(6, 'Nomor SIM'),
-                _field(7, 'Alamat', lines: 3),
-                _dateTile(
-                  label: 'Tanggal lahir',
-                  value: _dateOfBirth,
-                  onTap: _pickBirthDate,
-                ),
-                _fileTile('Foto profil', _profilePhoto, () async {
-                  final file = await _pick(const ['jpg', 'jpeg', 'png']);
-                  if (file != null) setState(() => _profilePhoto = file);
-                }),
-              ],
-            ),
-          ),
-          Step(
-            title: const Text('Dokumen driver'),
-            subtitle: const Text('KTP dan SIM yang terbaca jelas'),
-            isActive: _currentStep >= 2,
-            state: _stepState(2),
-            content: Column(
-              children: [
-                _readonlyDocumentNumber('Nomor KTP', _controllers[5].text),
-                _fileTile('File KTP', _driverDocs[0], () async {
-                  final file = await _pick(const ['jpg', 'jpeg', 'png', 'pdf']);
-                  if (file != null) setState(() => _driverDocs[0] = file);
-                }),
                 const SizedBox(height: 12),
-                _readonlyDocumentNumber('Nomor SIM', _controllers[6].text),
-                _dateTile(
-                  label: 'Masa berlaku SIM',
-                  value: _licenseExpiry,
-                  onTap: () => _pickExpiry(isLicense: true),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: KeyedSubtree(
+                    key: ValueKey(_currentStep),
+                    child: _stepContent(),
+                  ),
                 ),
-                _fileTile('File SIM', _driverDocs[1], () async {
-                  final file = await _pick(const ['jpg', 'jpeg', 'png', 'pdf']);
-                  if (file != null) setState(() => _driverDocs[1] = file);
-                }),
               ],
             ),
           ),
-          Step(
-            title: const Text('Kendaraan awal'),
-            subtitle: const Text('Data kendaraan, STNK, dan foto'),
-            isActive: _currentStep >= 3,
-            state: _stepState(3),
-            content: Column(
-              children: [
-                _field(9, 'Nama kendaraan'),
-                _field(10, 'Nomor polisi'),
-                _field(11, 'Merek', required: false),
-                _field(12, 'Model', required: false),
-                _field(
-                  13,
-                  'Tahun',
-                  required: false,
-                  keyboardType: TextInputType.number,
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              if (_currentStep > 0) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed:
+                        _saving ? null : () => setState(() => _currentStep--),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: const Text('Kembali'),
+                  ),
                 ),
-                _field(
-                  14,
-                  'Kapasitas penumpang',
-                  keyboardType: TextInputType.number,
-                ),
-                _field(15, 'Catatan kendaraan', required: false, lines: 3),
-                _field(16, 'Nomor STNK'),
-                _dateTile(
-                  label: 'Masa berlaku STNK',
-                  value: _stnkExpiry,
-                  onTap: () => _pickExpiry(isLicense: false),
-                ),
-                _fileTile('File STNK', _vehicleDocs.first, () async {
-                  final file = await _pick(const ['jpg', 'jpeg', 'png', 'pdf']);
-                  if (file != null) setState(() => _vehicleDocs[0] = file);
-                }),
-                _fileTile('Foto kendaraan', _vehiclePhotos.first, () async {
-                  final file = await _pick(const ['jpg', 'jpeg', 'png']);
-                  if (file != null) setState(() => _vehiclePhotos[0] = file);
-                }),
+                const SizedBox(width: 10),
               ],
-            ),
+              Expanded(
+                flex: _currentStep > 0 ? 1 : 2,
+                child: FilledButton.icon(
+                  onPressed: _saving ? null : _continue,
+                  icon:
+                      _saving
+                          ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                          : Icon(
+                            _currentStep == 3
+                                ? Icons.send_rounded
+                                : Icons.arrow_forward_rounded,
+                          ),
+                  label: Text(
+                    _currentStep == 3 ? 'Kirim registrasi' : 'Lanjutkan',
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     ),
   );
+
+  Widget _stepContent() => switch (_currentStep) {
+    0 => Column(
+      children: [
+        _field(0, 'Nama lengkap'),
+        _field(1, 'Email', keyboardType: TextInputType.emailAddress),
+        _field(2, 'Nomor telepon', keyboardType: TextInputType.phone),
+        _field(
+          3,
+          'Password',
+          obscure: !_showPassword,
+          suffix: IconButton(
+            onPressed: () => setState(() => _showPassword = !_showPassword),
+            icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+          ),
+        ),
+        _field(
+          4,
+          'Konfirmasi password',
+          obscure: !_showPasswordConfirmation,
+          suffix: IconButton(
+            onPressed:
+                () => setState(
+                  () => _showPasswordConfirmation = !_showPasswordConfirmation,
+                ),
+            icon: Icon(
+              _showPasswordConfirmation
+                  ? Icons.visibility_off
+                  : Icons.visibility,
+            ),
+          ),
+        ),
+      ],
+    ),
+    1 => Column(
+      children: [
+        _field(5, 'Nomor KTP/NIK'),
+        _field(6, 'Nomor SIM'),
+        _field(7, 'Alamat', lines: 3),
+        _dateTile(
+          label: 'Tanggal lahir',
+          value: _dateOfBirth,
+          onTap: _pickBirthDate,
+        ),
+        _fileTile('Foto profil', _profilePhoto, () async {
+          final file = await _pick(const ['jpg', 'jpeg', 'png']);
+          if (file != null) setState(() => _profilePhoto = file);
+        }),
+      ],
+    ),
+    2 => Column(
+      children: [
+        _readonlyDocumentNumber('Nomor KTP', _controllers[5].text),
+        _fileTile('File KTP', _driverDocs[0], () async {
+          final file = await _pick(const ['jpg', 'jpeg', 'png', 'pdf']);
+          if (file != null) setState(() => _driverDocs[0] = file);
+        }),
+        const SizedBox(height: 12),
+        _readonlyDocumentNumber('Nomor SIM', _controllers[6].text),
+        _dateTile(
+          label: 'Masa berlaku SIM',
+          value: _licenseExpiry,
+          onTap: () => _pickExpiry(isLicense: true),
+        ),
+        _fileTile('File SIM', _driverDocs[1], () async {
+          final file = await _pick(const ['jpg', 'jpeg', 'png', 'pdf']);
+          if (file != null) setState(() => _driverDocs[1] = file);
+        }),
+      ],
+    ),
+    _ => Column(
+      children: [
+        _field(9, 'Nama kendaraan'),
+        _field(10, 'Nomor polisi'),
+        _field(11, 'Merek', required: false),
+        _field(12, 'Model', required: false),
+        _field(
+          13,
+          'Tahun',
+          required: false,
+          keyboardType: TextInputType.number,
+        ),
+        _field(14, 'Kapasitas penumpang', keyboardType: TextInputType.number),
+        _field(15, 'Catatan kendaraan', required: false, lines: 3),
+        _field(16, 'Nomor STNK'),
+        _dateTile(
+          label: 'Masa berlaku STNK',
+          value: _stnkExpiry,
+          onTap: () => _pickExpiry(isLicense: false),
+        ),
+        _fileTile('File STNK', _vehicleDocs.first, () async {
+          final file = await _pick(const ['jpg', 'jpeg', 'png', 'pdf']);
+          if (file != null) setState(() => _vehicleDocs[0] = file);
+        }),
+        _fileTile('Foto kendaraan', _vehiclePhotos.first, () async {
+          final file = await _pick(const ['jpg', 'jpeg', 'png']);
+          if (file != null) setState(() => _vehiclePhotos[0] = file);
+        }),
+      ],
+    ),
+  };
+
+  String _stepTitle(int step) =>
+      const [
+        'Data akun',
+        'Identitas driver',
+        'Dokumen driver',
+        'Kendaraan awal',
+      ][step];
+  String _stepSubtitle(int step) =>
+      const [
+        'Informasi masuk dan kontak',
+        'KTP dan data pribadi',
+        'KTP dan SIM yang terbaca jelas',
+        'Data kendaraan, STNK, dan foto',
+      ][step];
+  IconData _stepIcon(int step) =>
+      const [
+        Icons.person_outline_rounded,
+        Icons.badge_outlined,
+        Icons.folder_copy_outlined,
+        Icons.directions_car_outlined,
+      ][step];
 
   Widget _field(
     int index,
@@ -249,9 +360,6 @@ class _DriverRegistrationPageState
                   : null,
     ),
   );
-
-  StepState _stepState(int step) =>
-      _currentStep > step ? StepState.complete : StepState.indexed;
 
   Widget _readonlyDocumentNumber(String label, String value) => Container(
     width: double.infinity,
@@ -305,17 +413,12 @@ class _DriverRegistrationPageState
     ),
     child: Row(
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: DriverDesign.surface,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            file == null ? Icons.upload_file_outlined : Icons.check_rounded,
-            color: file == null ? DriverDesign.primary : DriverDesign.success,
-          ),
+        DriverIconBadge(
+          file == null ? Icons.upload_file_outlined : Icons.check_rounded,
+          color: file == null ? DriverPalette.primary : DriverPalette.success,
+          backgroundColor:
+              file == null ? DriverPalette.sky : DriverPalette.successSoft,
+          size: 40,
         ),
         const SizedBox(width: 12),
         Expanded(

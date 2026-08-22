@@ -9,7 +9,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: DriverRegistrationPage()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Data akun'), findsOneWidget);
+    expect(find.text('Data akun'), findsWidgets);
     expect(find.text('Identitas driver'), findsOneWidget);
     expect(find.text('Dokumen driver'), findsOneWidget);
     expect(find.text('Kendaraan awal'), findsOneWidget);

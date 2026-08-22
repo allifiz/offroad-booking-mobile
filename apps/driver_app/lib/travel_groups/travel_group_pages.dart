@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../driver_design.dart';
+import '../driver_ui.dart';
 import 'driver_travel_group.dart';
 import 'travel_group_repository.dart';
 
@@ -39,14 +40,17 @@ class _DriverTravelGroupPageState extends ConsumerState<DriverTravelGroupPage> {
         );
         if (created == true) setState(_reload);
       },
-      icon: const Icon(Icons.add),
+      backgroundColor: DriverPalette.navy,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      icon: const Icon(Icons.add_rounded),
       label: const Text('Ajukan trip'),
     ),
     body: FutureBuilder<List<DriverTravelGroup>>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const DriverLoadingView(label: 'Menyiapkan Travel Group...');
         }
         if (snapshot.hasError) {
           return _Message(
@@ -67,25 +71,35 @@ class _DriverTravelGroupPageState extends ConsumerState<DriverTravelGroupPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
             children: [
+              const DriverPageIntro(
+                eyebrow: 'Kolaborasi armada',
+                title: 'Rencanakan perjalanan bersama',
+                subtitle:
+                    'Ajukan kebutuhan trip, pantau keputusan admin, dan lihat kesiapan seluruh armada.',
+              ),
+              const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: DriverDesign.navy,
-                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(
+                    colors: [DriverPalette.navyLight, DriverPalette.navy],
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x2214233D),
+                      blurRadius: 24,
+                      offset: Offset(0, 12),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .1),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: const Icon(
-                        Icons.groups_2_outlined,
-                        color: Colors.white,
-                      ),
+                    const DriverIconBadge(
+                      Icons.groups_2_rounded,
+                      color: DriverPalette.mint,
+                      backgroundColor: Color(0x1FFFFFFF),
+                      size: 48,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -143,10 +157,9 @@ class _GroupCard extends ConsumerWidget {
   final VoidCallback onChanged;
   final VoidCallback onOpen;
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    color: Colors.white,
-    child: Padding(
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: DriverSurface(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,7 +314,7 @@ class _TravelGroupDetailPageState extends ConsumerState<TravelGroupDetailPage> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const DriverLoadingView(label: 'Membuka progres armada...');
         }
         if (snapshot.hasError) {
           return _Message(
@@ -324,8 +337,17 @@ class _TravelGroupDetailPageState extends ConsumerState<TravelGroupDetailPage> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: DriverDesign.navy,
-                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(
+                    colors: [DriverPalette.navyLight, DriverPalette.navy],
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x2214233D),
+                      blurRadius: 24,
+                      offset: Offset(0, 12),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,7 +364,7 @@ class _TravelGroupDetailPageState extends ConsumerState<TravelGroupDetailPage> {
                             ),
                           ),
                         ),
-                        _Status(status: group.status),
+                        _Status(status: group.status, dark: true),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -375,9 +397,9 @@ class _TravelGroupDetailPageState extends ConsumerState<TravelGroupDetailPage> {
               const SizedBox(height: 18),
               _FleetNotice(group: group),
               const SizedBox(height: 18),
-              const Text(
-                'Driver dan kendaraan',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              const DriverSectionHeader(
+                title: 'Driver dan kendaraan',
+                subtitle: 'Satu baris mewakili satu pasangan armada',
               ),
               const SizedBox(height: 10),
               _FleetTile(
@@ -408,24 +430,22 @@ class _TravelGroupDetailPageState extends ConsumerState<TravelGroupDetailPage> {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 8),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(group.notes!),
-                  ),
-                ),
+                DriverSurface(child: Text(group.notes!)),
               ],
               if (group.rejectionReason?.isNotEmpty == true) ...[
                 const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFECEC),
-                    borderRadius: BorderRadius.circular(16),
+                    color: DriverPalette.dangerSoft,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: DriverPalette.danger.withValues(alpha: .16),
+                    ),
                   ),
                   child: Text(
                     'Alasan penolakan: ${group.rejectionReason}',
-                    style: const TextStyle(color: Color(0xFFC63D3D)),
+                    style: const TextStyle(color: DriverPalette.danger),
                   ),
                 ),
               ],
@@ -530,28 +550,30 @@ class _FleetTile extends StatelessWidget {
       'cancelled' => 'Dibatalkan',
       _ => status,
     };
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: DriverDesign.primary.withValues(alpha: .1),
-          child: const Icon(
-            Icons.directions_car_outlined,
-            color: DriverDesign.primary,
-          ),
-        ),
-        title: Text(name, style: const TextStyle(fontWeight: FontWeight.w900)),
-        subtitle: Text(detail),
-        trailing: Text(
-          label,
-          style: TextStyle(
-            color:
-                status == 'rejected' || status == 'cancelled'
-                    ? const Color(0xFFC63D3D)
-                    : DriverDesign.primary,
-            fontSize: 11,
-            fontWeight: FontWeight.w900,
-          ),
+    final statusColor =
+        status == 'rejected' || status == 'cancelled'
+            ? DriverPalette.danger
+            : DriverPalette.primary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DriverSurface(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            const DriverIconBadge(Icons.directions_car_outlined),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 3),
+                  Text(detail, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+            DriverStatusBadge(label: label, color: statusColor),
+          ],
         ),
       ),
     );
@@ -598,18 +620,11 @@ class _TravelGroupCreatePageState extends ConsumerState<TravelGroupCreatePage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Rencana perjalanan',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: DriverDesign.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Kamu otomatis menjadi leader awal. Admin akan meninjau dan membantu memenuhi kebutuhan armada.',
-            style: TextStyle(color: DriverDesign.muted, height: 1.5),
+          const DriverPageIntro(
+            eyebrow: 'Proposal baru',
+            title: 'Rencana perjalanan',
+            subtitle:
+                'Kamu otomatis menjadi leader awal. Admin akan meninjau dan membantu memenuhi kebutuhan armada.',
           ),
           const SizedBox(height: 18),
           Container(
@@ -761,8 +776,9 @@ class _TravelGroupCreatePageState extends ConsumerState<TravelGroupCreatePage> {
 }
 
 class _Status extends StatelessWidget {
-  const _Status({required this.status});
+  const _Status({required this.status, this.dark = false});
   final String status;
+  final bool dark;
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
@@ -773,35 +789,27 @@ class _Status extends StatelessWidget {
       'closed' => ('Selesai', DriverDesign.primary),
       _ => (status, DriverDesign.muted),
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .1),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w800,
-          fontSize: 11,
-        ),
-      ),
-    );
+    final displayColor =
+        !dark
+            ? color
+            : switch (status) {
+              'open' || 'closed' => DriverPalette.mint,
+              'pending' => const Color(0xFFFFC27A),
+              'rejected' => const Color(0xFFFFA9A9),
+              _ => Colors.white70,
+            };
+    return DriverStatusBadge(label: label, color: displayColor);
   }
 }
 
 class _Empty extends StatelessWidget {
   const _Empty();
   @override
-  Widget build(BuildContext context) => const Center(
-    child: Padding(
-      padding: EdgeInsets.all(32),
-      child: Text(
-        'Belum ada pengajuan Travel Group. Tekan “Ajukan trip” untuk membuat rencana baru.',
-        textAlign: TextAlign.center,
-      ),
-    ),
+  Widget build(BuildContext context) => const DriverMessageState(
+    icon: Icons.groups_2_outlined,
+    title: 'Belum ada Travel Group',
+    message:
+        'Tekan “Ajukan trip” untuk membuat rencana perjalanan bersama yang baru.',
   );
 }
 
@@ -810,14 +818,12 @@ class _Message extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(message),
-        TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
-      ],
-    ),
+  Widget build(BuildContext context) => DriverMessageState(
+    icon: Icons.cloud_off_rounded,
+    title: 'Travel Group belum dapat dimuat',
+    message: message,
+    actionLabel: 'Coba lagi',
+    onAction: onRetry,
   );
 }
 

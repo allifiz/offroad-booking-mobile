@@ -1,8 +1,41 @@
 # Mobile Progress Checkpoint
 
-Last updated: 2026-07-27 (Asia/Jakarta)
+Last updated: 2026-08-23 (Asia/Jakarta)
 Repository: `allifiz/offroad-booking-mobile`
 Backend: `C:\Projects\offroad-booking-api`
+
+## Driver app full UI/UX enhancement — implemented 2026-08-23
+
+- Scope: replace the remaining default-Flutter look across authentication,
+  dashboard, bottom navigation, assignments, Travel Group, vehicle/documents,
+  wallet/withdrawal, profile, registration, and shared feedback states.
+- Direction: retain the approved driver design's navy/blue/mint identity while
+  strengthening hierarchy, spacing, icon treatment, responsive layout, and
+  task-oriented copy. Backend behavior and API contracts remain unchanged.
+- Implementation order: shared theme/primitives and shell first, followed by
+  every list/detail/form flow, then widget regression and browser visual QA.
+- Acceptance target: consistent branded headers/cards/buttons, clear primary
+  actions and status states, no raw/default `Card`/`ListTile` appearance on key
+  screens, and usable layouts on mobile plus Edge-width web testing.
+- Added a dedicated driver design foundation with shared typography, spacing,
+  palette, radii, surfaces, icon badges, status badges, page introductions,
+  loading states, and actionable empty/error states.
+- Rebuilt login as a branded responsive portal and replaced the stock Flutter
+  registration `Stepper` with a compact four-stage progress flow.
+- Redesigned dashboard, availability, assignment cards/detail, Travel Group
+  list/detail/create, Profile, vehicle/document list/detail/forms, point ledger,
+  withdrawal history/form, and shared confirmation/feedback presentation.
+- Replaced the stock `NavigationBar` appearance with a custom four-destination
+  driver navigation treatment and constrained desktop content to a readable
+  960 px workspace while retaining full-width mobile layouts.
+- Added a deterministic Offroad Driver route mark, generated Android launcher
+  icons and web/PWA icons, changed the Android label to **Offroad Driver**, and
+  replaced default Flutter web titles/descriptions.
+- Visual browser QA passed at 390×844 and 1440×900 for login, registration,
+  dashboard, assignments, Travel Group, Profile, wallet, vehicle list, and
+  vehicle detail with no Flutter error overlay or horizontal overflow.
+- Final verification passed: clean `flutter analyze`, all 19 driver tests, web
+  release build, and Android debug APK build with the new native branding.
 
 ## Current status
 

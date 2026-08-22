@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../driver_design.dart';
+import '../driver_ui.dart';
 import 'driver_wallet.dart';
 import 'wallet_repository.dart';
 
@@ -57,14 +58,10 @@ class _DriverWalletPageState extends ConsumerState<DriverWalletPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: DriverDesign.surface,
-    appBar: AppBar(
-      title: const Text('Poin & Penarikan'),
-      backgroundColor: DriverDesign.surface,
-    ),
+    appBar: AppBar(title: const Text('Poin & Penarikan')),
     body:
         _loading && _summary == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const DriverLoadingView(label: 'Menghitung saldo poin...')
             : _error != null && _summary == null
             ? _WalletError(error: _error!, onRetry: _refresh)
             : RefreshIndicator(
@@ -72,13 +69,23 @@ class _DriverWalletPageState extends ConsumerState<DriverWalletPage> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
+                  const DriverPageIntro(
+                    eyebrow: 'Hasil kerja',
+                    title: 'Poin & penarikan',
+                    subtitle:
+                        'Pantau poin tersedia, saldo tertahan, dan seluruh proses pencairan.',
+                  ),
+                  const SizedBox(height: 18),
                   _BalanceCard(summary: _summary!),
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF4DC),
-                      borderRadius: BorderRadius.circular(16),
+                      color: DriverPalette.orangeSoft,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: DriverPalette.orange.withValues(alpha: .2),
+                      ),
                     ),
                     child: const Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,20 +185,18 @@ class _WithdrawalRequestPageState extends ConsumerState<WithdrawalRequestPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const DriverPageIntro(
+            eyebrow: 'Pencairan',
+            title: 'Tarik poin',
+            subtitle:
+                'Masukkan rekening tujuan dan jumlah poin yang ingin diajukan.',
+          ),
+          const SizedBox(height: 18),
           _BalanceCard(summary: widget.summary, compact: true),
           const SizedBox(height: 14),
-          const Text(
-            'Rekening tujuan',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: DriverDesign.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Pastikan nama pemilik sama dengan data rekening bank.',
-            style: TextStyle(color: DriverDesign.muted),
+          const DriverSectionHeader(
+            title: 'Rekening tujuan',
+            subtitle: 'Pastikan nama pemilik sama dengan data rekening bank.',
           ),
           const SizedBox(height: 24),
           TextFormField(
@@ -253,8 +258,11 @@ class _WithdrawalRequestPageState extends ConsumerState<WithdrawalRequestPage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF2FF),
-              borderRadius: BorderRadius.circular(16),
+              color: DriverPalette.sky,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: DriverPalette.primary.withValues(alpha: .12),
+              ),
             ),
             child: Row(
               children: [
@@ -384,25 +392,28 @@ class _BalanceCard extends StatelessWidget {
     padding: EdgeInsets.all(compact ? 18 : 24),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [DriverDesign.navy, Color(0xFF29466F)],
+        colors: [DriverPalette.navyLight, DriverPalette.navy],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(28),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x2214233D),
+          blurRadius: 24,
+          offset: Offset(0, 12),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: const Icon(Icons.toll_outlined, color: Colors.white),
+            const DriverIconBadge(
+              Icons.toll_outlined,
+              color: DriverPalette.mint,
+              backgroundColor: Color(0x1FFFFFFF),
             ),
             const SizedBox(width: 12),
             const Text(
@@ -443,32 +454,49 @@ class _LedgerTile extends StatelessWidget {
   final PointLedgerEntry entry;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 10),
-    child: ListTile(
-      leading: CircleAvatar(
-        backgroundColor:
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DriverSurface(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          DriverIconBadge(
             entry.addsAvailablePoints
-                ? DriverDesign.mint.withValues(alpha: .18)
-                : DriverDesign.orange.withValues(alpha: .18),
-        child: Icon(
-          entry.addsAvailablePoints ? Icons.add : Icons.remove,
-          color:
-              entry.addsAvailablePoints
-                  ? const Color(0xFF087F5B)
-                  : DriverDesign.orange,
-        ),
-      ),
-      title: Text(
-        entry.description.isEmpty
-            ? _ledgerLabel(entry.type)
-            : entry.description,
-      ),
-      subtitle: Text('${entry.availableBalanceAfter} poin tersedia'),
-      trailing: Text(
-        '${entry.addsAvailablePoints ? '+' : '-'}${entry.points}',
-        style: const TextStyle(fontWeight: FontWeight.bold),
+                ? Icons.add_rounded
+                : Icons.remove_rounded,
+            color:
+                entry.addsAvailablePoints
+                    ? DriverPalette.success
+                    : DriverPalette.orange,
+            backgroundColor:
+                entry.addsAvailablePoints
+                    ? DriverPalette.successSoft
+                    : DriverPalette.orangeSoft,
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.description.isEmpty
+                      ? _ledgerLabel(entry.type)
+                      : entry.description,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${entry.availableBalanceAfter} poin tersedia',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Text(
+            '${entry.addsAvailablePoints ? '+' : '-'}${entry.points}',
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
+        ],
       ),
     ),
   );
@@ -479,18 +507,33 @@ class _WithdrawalTile extends StatelessWidget {
   final DriverWithdrawal withdrawal;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 10),
-    child: ListTile(
-      leading: const CircleAvatar(child: Icon(Icons.account_balance_outlined)),
-      title: Text(_rupiah(withdrawal.amount)),
-      subtitle: Text(
-        '${withdrawal.bankName} • ${withdrawal.maskedAccountNumber}\n'
-        '${withdrawal.points} poin',
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DriverSurface(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          const DriverIconBadge(Icons.account_balance_outlined),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _rupiah(withdrawal.amount),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${withdrawal.bankName} • ${withdrawal.maskedAccountNumber}\n${withdrawal.points} poin',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          _StatusChip(withdrawal.status),
+        ],
       ),
-      isThreeLine: true,
-      trailing: _StatusChip(withdrawal.status),
     ),
   );
 }
@@ -512,11 +555,8 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-    ),
+    padding: const EdgeInsets.only(bottom: 10),
+    child: DriverSectionHeader(title: text),
   );
 }
 
@@ -525,11 +565,15 @@ class _EmptyCard extends StatelessWidget {
   final String message;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Text(message, style: const TextStyle(color: DriverDesign.muted)),
+  Widget build(BuildContext context) => DriverSurface(
+    child: Row(
+      children: [
+        const DriverIconBadge(Icons.receipt_long_outlined),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Text(message, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+      ],
     ),
   );
 }
@@ -540,23 +584,15 @@ class _WalletError extends StatelessWidget {
   final Future<void> Function() onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            error is ApiException
-                ? (error as ApiException).message
-                : 'Data poin tidak dapat dimuat.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
-        ],
-      ),
-    ),
+  Widget build(BuildContext context) => DriverMessageState(
+    icon: Icons.account_balance_wallet_outlined,
+    title: 'Saldo belum dapat dimuat',
+    message:
+        error is ApiException
+            ? (error as ApiException).message
+            : 'Data poin tidak dapat dimuat.',
+    actionLabel: 'Coba lagi',
+    onAction: onRetry,
   );
 }
 

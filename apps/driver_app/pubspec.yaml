@@ -1,5 +1,5 @@
 name: driver_app
-description: "A new Flutter project."
+description: "Offroad Booking operational app for drivers."
 publish_to: 'none'
 version: 0.1.0
 
@@ -29,6 +29,17 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  web:
+    generate: true
+    image_path: assets/brand/driver_app_icon.png
+    background_color: "#14233D"
+    theme_color: "#315CF5"
+  image_path: assets/brand/driver_app_icon.png
+  min_sdk_android: 21
