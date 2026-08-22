@@ -139,3 +139,10 @@ Do not use production data for normal development tests.
    normalized to the configured `10.0.2.2` API host.
 6. Build in release mode and verify the login email field is empty; debug local
    builds may still prefill the documented development driver account.
+
+Latest automated acceptance (2026-08-22): pending, rejected, approved, and
+suspended availability states passed against the local Laravel API. Rejected and
+suspended states also passed at 390×844 with no horizontal overflow or Flutter
+error overlay. The temporary rejected/suspended fixture was restored afterward.
+The automation runtime is Chromium, so repeat the same short smoke test with
+`flutter run -d edge` only when exact Edge-specific validation is required.

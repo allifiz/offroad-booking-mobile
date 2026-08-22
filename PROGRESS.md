@@ -551,3 +551,32 @@ then review remaining driver UX gaps before declaring the driver MVP complete.
 
 Next: create/identify rejected and suspended acceptance fixtures for their exact
 copy, then perform one final small-screen responsive pass and close Driver MVP.
+
+## Driver rejected/suspended responsive acceptance — 2026-08-22
+
+- Used a reversible local `driver4@offroad.test` fixture to exercise the two
+  remaining account restrictions against the real Laravel API. The fixture was
+  restored to its original `pending/unavailable` state after verification.
+- Rejected state passed: the dashboard shows **Verifikasi ditolak**, the Admin
+  reason (`Foto SIM belum terbaca.`), an unchecked disabled availability switch,
+  and guidance to correct the rejected data before accepting a trip.
+- Suspended state passed: the dashboard shows **Akun driver ditangguhkan**, an
+  unchecked disabled availability switch, and guidance to contact Admin for
+  reactivation. An approved verification badge remains distinct from the
+  operational suspension state.
+- Repeated both states at 390×844 and desktop browser sizes. There was no
+  horizontal overflow, Flutter error overlay, or blank/error page.
+- Browser evidence is stored outside the repository under the Codex
+  visualization workspace. The automated browser uses Chromium; an exact Edge
+  smoke test remains available through the checklist in `TESTING.md` if needed.
+
+**Driver MVP status:** the audited onboarding, verification, availability,
+vehicle/document, assignment lifecycle, Travel Group, point balance, and
+withdrawal surfaces are integrated with the backend and have automated coverage.
+Finance policy remains intentionally provisional and notifications remain
+explicitly deferred. No known blocking Driver MVP flow remains.
+
+Next recommended product focus: return to the customer web booking/payment UX,
+starting with authenticated navigation state and clear Admin bank-transfer
+instructions on booking detail/history. Keep Android/Edge device smoke testing
+as release validation rather than expanding Driver MVP scope.
